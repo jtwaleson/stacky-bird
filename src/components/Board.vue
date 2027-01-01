@@ -1,4 +1,5 @@
 <template>
+    <FlightLesson v-if="lesson" v-model="showLesson" :lesson="lesson" />
     <ConfirmDialog
         v-if="!wikiMode"
         v-model="confirmClear"
@@ -45,7 +46,7 @@
         />
     </vue-final-modal>
 
-    <div class="game-layout" :class="{ 'wiki-mode': wikiMode }">
+    <div :inert="showLesson" class="game-layout" :class="{ 'wiki-mode': wikiMode }">
         <SkyScene v-if="!wikiMode" />
         <header v-if="!wikiMode" class="game-header">
             <button class="home-button" @click="$router.push('/')" :aria-label="$t('menu.levels')">
@@ -290,6 +291,9 @@
             <section class="stage">
                 <div v-if="showHintPanel && name && hint" class="hint-panel">
                     <i class="bi-lightbulb-fill" /> {{ $t(`levels.${name}.hint`) }}
+                    <button v-if="lesson && !playing && !stepping" @click="showLesson = true">
+                        <i class="bi-book" /> {{ $t(lesson.title) }}
+                    </button>
                 </div>
                 <div class="board-container">
                     <div
@@ -543,6 +547,8 @@ import Instruction from './Instruction.vue'
 import SkyScene from './SkyScene.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
 import BlockPicker from './BlockPicker.vue'
+import { lessons } from '../lessons'
+import FlightLesson from './FlightLesson.vue'
 import FlightResult from './FlightResult.vue'
 import cloneDeep from 'lodash/cloneDeep'
 import { VueFinalModal } from 'vue-final-modal'
@@ -660,6 +666,16 @@ function restartWiki(delay: number) {
 const showLevelCompletedModal = ref(false)
 const showBlockSelectionModal = ref(false)
 const showHintPanel = ref(false)
+const lesson = computed(() => {
+    if (props.wikiMode || !props.name) return
+    if (props.name === '0009' && !store.availableInstructionsMap.JMP1) return
+    return lessons[props.name]
+})
+const lessonKey = 'lesson.' + props.name
+const showLesson = ref(!!lesson.value && !props.completed && !localStorage.getItem(lessonKey))
+watch(showLesson, (open) => {
+    if (!open) localStorage.setItem(lessonKey, 'seen')
+})
 const selectedFieldX = ref<number | null>(null)
 const selectedFieldY = ref<number | null>(null)
 const highlightedSquareX = ref<number | null>(null)
@@ -1077,7 +1093,7 @@ function handleLevelCompletedNavigation() {
 }
 
 const handleEscapeKey = (event: KeyboardEvent) => {
-    if (confirmClear.value) return
+    if (confirmClear.value || showLesson.value) return
     // Don't handle if user is typing in an input field
     const target = event.target as HTMLElement
     const isInputFocused =
@@ -1989,6 +2005,11 @@ onBeforeUnmount(() => {
     grid-area: stage;
     min-width: 0;
     position: relative;
+}
+.hint-panel button {
+    background: #fff9e6;
+    color: inherit;
+    padding: 5px 10px;
 }
 .hint-panel {
     padding: 10px 16px;
