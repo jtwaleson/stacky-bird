@@ -2047,7 +2047,8 @@ onBeforeUnmount(() => {
     background: none;
 }
 .palette button[aria-pressed='true'] {
-    outline: 3px solid #2369da;
+    outline: 3px solid #173660;
+    box-shadow: 0 0 0 3px white;
     outline-offset: 3px;
 }
 .palette .eraser {

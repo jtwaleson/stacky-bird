@@ -170,9 +170,9 @@ const classObject = computed(() => {
     z-index: 10;
 }
 .instruction {
-    --tile: #daf1ff;
-    --edge: #83bedf;
-    --ink: #155092;
+    --tile: #285dce;
+    --edge: #163f9c;
+    --ink: #fff;
     position: relative;
     display: flex;
     flex-direction: column;
@@ -225,6 +225,7 @@ const classObject = computed(() => {
 }
 [data-code='STRT'] {
     --tile: #fff2b0;
+    --ink: #714304;
     --edge: #ffc446;
 }
 [data-code='FINI'] {
@@ -259,6 +260,7 @@ img {
 .state {
     position: absolute;
     background: white;
+    color: var(--heading-color);
     font: 900 28cqw var(--font-main);
     padding: 0 6cqw;
     box-shadow: 0 3px #0001;
@@ -295,7 +297,8 @@ img {
     opacity: 0.3;
 }
 .field-highlighted .instruction {
-    outline: 3px solid #337deb;
+    outline: 2px solid white;
+    outline-offset: 0;
 }
 .userPlaced {
     cursor: pointer;
