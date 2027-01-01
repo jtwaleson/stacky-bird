@@ -4,7 +4,7 @@ export default {
     displayName: 'Sit monster, sit IV',
     hint: 'true',
     description: 'Avoid the monsters',
-    unlocksLevels: ['1003'],
+    unlocksLevels: [],
     unlocksInstructions: [],
     bestStats: {
         cycles: 11,

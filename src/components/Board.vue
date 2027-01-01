@@ -697,7 +697,11 @@
                             :description="levelTile.description as string"
                             :x="levelTile.x"
                             :y="levelTile.y"
-                            :state="levelTile.state"
+                            :state="
+                                levelTile.name === 'DOOR' || levelTile.name === 'CALL'
+                                    ? null
+                                    : levelTile.state
+                            "
                             :instructionClass="(levelTile.instructionClass as string) || 'A'"
                             :outgoingDirections="
                                 (levelTile.outgoingDirections as Direction[]) || undefined
@@ -1586,41 +1590,18 @@ const updateFlappingSpeed = () => {
     }
 }
 
-const spawnBird = () => {
-    let found = false
-    const newBird: Bird = {
-        x: null,
-        y: null,
-        flappingImage: true,
-        direction: 'right', // Explicit default, will be overridden
+function spawnBird(start = allTiles.value.find((t) => t.name === 'STRT')) {
+    if (!start) throw new Error('Missing start tile')
+    const directions = start.outgoingDirections as Direction[] | undefined
+    birds.value.push({
+        x: start.x,
+        y: start.y,
+        direction: directions?.[0] ?? 'right',
         stack: [],
         birdClasses: [],
-    }
-    for (const tile of allTiles.value) {
-        if (tile.name === 'STRT') {
-            newBird.x = tile.x
-            newBird.y = tile.y
-            // Set initial direction from STRT block if available, otherwise default to right
-            const directions = tile.outgoingDirections as Direction[] | undefined
-            newBird.direction = (directions && directions[0]) || 'right'
-            found = true
-        }
-    }
-    if (!found) {
-        throw new Error('no STRT block found!')
-    }
-
-    birds.value.push(newBird)
-
-    // Ensure flapping animation starts
-    if (flappingInterval.value) {
-        clearInterval(flappingInterval.value)
-    }
-    flappingInterval.value = setInterval(() => {
-        for (const bird of birds.value) {
-            bird.flappingImage = !bird.flappingImage
-        }
-    }, speed.value)
+        flappingImage: true,
+    })
+    updateFlappingSpeed()
 }
 
 const removeBird = (birdToRemove: Bird) => {
@@ -1730,6 +1711,9 @@ const moveBird = (bird: Bird, distance = 1): Promise<void> | void => {
 
     // Check for wall
     for (const tile of allTiles.value) {
+        if (tile.name === 'DOOR' && !tile.state && tile.x === newX && tile.y === newY) {
+            return dieBird('errors.lockedDoor', bird)
+        }
         if (tile.name === 'BLCK' && tile.x === newX && tile.y === newY) {
             // Bird stays at current position (last valid square before wall)
             // Don't move the bird, just update visual state and die
@@ -1923,7 +1907,7 @@ const step = async () => {
             originalInput.value = [...toRaw(selectedTestCase.value.input)]
             input.value = [...toRaw(selectedTestCase.value.input)]
         }
-        spawnBird()
+        for (const start of allTiles.value.filter((t) => t.name === 'STRT')) spawnBird(start)
         // Wait a bit to show the bird on the start block before moving
         await sleep(speed.value)
         if (stopping || disposed) return

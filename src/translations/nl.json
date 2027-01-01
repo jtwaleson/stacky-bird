@@ -51,8 +51,10 @@
     "ghostCaught": "Een geest heeft een vogel gevangen",
     "hitWall": "Je hebt de muur geraakt",
     "lessThanTwoNumbers": "Er staan minder dan twee getallen op de stack",
+    "lockedDoor": "De deur is dicht. Vlieg eerst naar SWCH!",
     "multipleBluePortals": "Meer dan één blauw portaal gevonden.",
     "multipleOrangePortals": "Meer dan één oranje portaal gevonden.",
+    "noAnswer": "Stuur een vogel naar CALL en de andere naar PICK.",
     "noBluePortal": "Geen blauw portaal gevonden.",
     "noInstructionsAvailable": "Er zijn nog geen blokken beschikbaar.",
     "noMoreNumbers": "Er zijn geen getallen meer om te lezen",
@@ -66,7 +68,9 @@
   "instructions": {
     "ADD1": "Tel 1 op bij het eerste getal op de stack",
     "BLCK": "Niet botsen met dit blok, dan gaat de vogel dood.",
+    "CALL": "Wacht op een vogel op PICK en stuur het bovenste getal",
     "CLER": "Maak de stack leeg",
+    "DOOR": "Vlieg erdoor als de deur open is",
     "DOWN": "Ga naar BENEDEN",
     "DUMP": "Dump een item van de stack, of pak het op.",
     "DUP1": "Kopieer het eerste nummer",
@@ -82,6 +86,7 @@
     "LEFT": "Ga LINKS",
     "MINU": "Trek het bovenste item van de stack af van het nummer eronder",
     "NOTE": "Maak een geluid",
+    "PICK": "Wacht hier op een getal van CALL",
     "PLUS": "Tel de twee getallen op de stack bij elkaar op",
     "PRTI": "Teleporteer naar het blauwe portaal",
     "PRTO": "Teleporteer naar het oranje portaal",
@@ -91,6 +96,7 @@
     "REVR": "Keer de richting van de vogel om",
     "RGHT": "Ga RECHTS",
     "ROT1": "Wissel de twee bovenste nummers op de stack.",
+    "ROTA": "Verplaats het bovenste getal naar onderen",
     "SIZE": "Geef het aantal items op de stack terug",
     "SPWN": "Genereer een extra vogel",
     "SRT2": "Sorteer de bovenste 2 items op de stack",
@@ -101,6 +107,7 @@
     "SUMA": "Tel alle items op de stack bij elkaar op",
     "SUMN": "Pop N, tel dan de bovenste N items op de stack op",
     "SWAP": "Wissel de twee bovenste nummers op de stack",
+    "SWCH": "Open of sluit alle deuren",
     "UPWD": "Ga OMHOOG",
     "VOID": "Laat het eerste nummer op de stack vallen.",
     "WAIT": "Wacht even",
@@ -156,6 +163,16 @@
       "description": "In dit level introduceren we willekeurigheid. Je moet er van ontsnappen.",
       "displayName": "Je leeft maar een keer",
       "hint": "Willekeurigheid kan lastig zijn, blijf proberen!"
+    },
+    "0011": {
+      "description": "Zet de schakelaar om en vlieg door de deur.",
+      "displayName": "Sesam open u",
+      "hint": "Ga onder SWCH omhoog. Vlieg dan rechtsom."
+    },
+    "0012": {
+      "description": "Stuur het getal van CALL naar PICK. Laat beide vogels landen.",
+      "displayName": "Bel me",
+      "hint": "De telefoons wachten op elkaar. Ga omhoog onder elke finish."
     },
     "0101": {
       "description": "Nog een AldousBroder Doolhof",
@@ -266,6 +283,11 @@
       "description": "Neem twee getallen in de invoer, bijvoorbeeld 5 en 1. Geef vier getallen terug, 1 5 1 5",
       "displayName": "Twee keer verdubbelen",
       "hint": "Lezen, dupliceren en ordenen."
+    },
+    "2018": {
+      "description": "Verzamel drie getallen. ROTA zet de bovenste onderaan.",
+      "displayName": "Rondreis",
+      "hint": "Vlieg tot het einde van elke rij en draai omlaag."
     }
   },
   "menu": {

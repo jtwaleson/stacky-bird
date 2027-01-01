@@ -51,8 +51,10 @@
     "ghostCaught": "Un fantasma atrapó un pájaro",
     "hitWall": "Chocaste con la pared",
     "lessThanTwoNumbers": "Hay menos de dos números en la pila",
+    "lockedDoor": "La puerta está cerrada. ¡Pasa primero por SWCH!",
     "multipleBluePortals": "Se encontró más de un portal azul.",
     "multipleOrangePortals": "Se encontró más de un portal naranja.",
+    "noAnswer": "Lleva un pájaro a CALL y otro a PICK.",
     "noBluePortal": "No se encontró un portal azul.",
     "noInstructionsAvailable": "No hay instrucciones disponibles.",
     "noMoreNumbers": "No hay más números para leer",
@@ -66,7 +68,9 @@
   "instructions": {
     "ADD1": "Suma 1 al primer número de la pila",
     "BLCK": "No choques con este bloque, te matará",
+    "CALL": "Espera a otro pájaro en PICK y envía el número superior",
     "CLER": "Limpia la pila",
+    "DOOR": "Pasa cuando esté abierta",
     "DOWN": "Ve ABAJO",
     "DUMP": "Suelta un elemento de la pila o recógelo.",
     "DUP1": "Duplica el último número de la pila",
@@ -82,6 +86,7 @@
     "LEFT": "Ve a la IZQUIERDA",
     "MINU": "Resta el elemento superior de la pila del número inferior",
     "NOTE": "Haz un sonido",
+    "PICK": "Espera aquí un número de CALL",
     "PLUS": "Suma los dos números superiores de la pila",
     "PRTI": "Teletranspórtate al portal azul",
     "PRTO": "Teletranspórtate al portal naranja",
@@ -91,6 +96,7 @@
     "REVR": "Invierte la dirección del pájaro",
     "RGHT": "Ve a la DERECHA",
     "ROT1": "Intercambia los dos números superiores de la pila.",
+    "ROTA": "Pasa el número superior al fondo",
     "SIZE": "Devuelve la cantidad de elementos en la pila",
     "SPWN": "Genera un pájaro adicional",
     "SRT2": "Ordena los 2 elementos superiores de la pila",
@@ -101,6 +107,7 @@
     "SUMA": "Suma todos los elementos de la pila",
     "SUMN": "Saca N, luego suma los N elementos superiores de la pila",
     "SWAP": "Intercambia los dos números superiores de la pila",
+    "SWCH": "Abre o cierra todas las puertas",
     "UPWD": "Ve ARRIBA",
     "VOID": "Elimina el elemento superior de la pila",
     "WAIT": "Espera un tiempo",
@@ -156,6 +163,16 @@
       "description": "En este nivel introducimos aleatoriedad, ¡tienes que escapar de ella!",
       "displayName": "Solo se vive una vez",
       "hint": "La aleatoriedad puede ser difícil, ¡sigue intentándolo!"
+    },
+    "0011": {
+      "description": "Activa el interruptor y cruza la puerta.",
+      "displayName": "Ábrete, sésamo",
+      "hint": "Sube debajo de SWCH y gira a la derecha."
+    },
+    "0012": {
+      "description": "Envía el número de CALL a PICK. Aterriza con los dos pájaros.",
+      "displayName": "Llámame",
+      "hint": "Los teléfonos se esperan. Sube debajo de cada meta."
     },
     "0101": {
       "description": "Solo otro Laberinto AldousBroder",
@@ -266,6 +283,11 @@
       "description": "Toma dos números en la entrada, digamos 5 y 1. Devuelve cuatro números, 1 5 1 5",
       "displayName": "Doblando dos veces",
       "hint": "Leer, duplicar y organizar."
+    },
+    "2018": {
+      "description": "Recoge tres números. ROTA pasa el de arriba al fondo.",
+      "displayName": "Ida y vuelta",
+      "hint": "Llega al final de cada fila antes de bajar."
     }
   },
   "menu": {

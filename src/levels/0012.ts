@@ -1,0 +1,30 @@
+import instructions from '../instructions'
+export default {
+    displayName: 'Call me',
+    description: 'Pass the number from the top bird to the bottom bird. Land both birds.',
+    hint: 'true',
+    unlocksLevels: [],
+    unlocksInstructions: [],
+    bestStats: { blocksUsed: 2, cycles: 27, maxConcurrency: 2 },
+    levelTiles: [
+        { x: 1, y: 2, ...instructions['STRT'] },
+        { x: 2, y: 2, ...instructions['READ'] },
+        { x: 4, y: 2, ...instructions['CALL'] },
+        { x: 5, y: 1, ...instructions['FINI'] },
+        { x: 1, y: 6, ...instructions['STRT'] },
+        { x: 3, y: 6, ...instructions['PICK'] },
+        { x: 7, y: 5, ...instructions['FINI'] },
+        { x: 1, y: 4, ...instructions['BLCK'] },
+        { x: 2, y: 4, ...instructions['BLCK'] },
+        { x: 3, y: 4, ...instructions['BLCK'] },
+        { x: 4, y: 4, ...instructions['BLCK'] },
+        { x: 5, y: 4, ...instructions['BLCK'] },
+        { x: 6, y: 4, ...instructions['BLCK'] },
+        { x: 7, y: 4, ...instructions['BLCK'] },
+    ],
+    validation: [
+        { input: [3], finalStack: [3] },
+        { input: [0], finalStack: [0] },
+        { input: [-7], finalStack: [-7] },
+    ],
+}

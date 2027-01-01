@@ -4,7 +4,7 @@ export default {
     displayName: 'ZigZag',
     hint: 'true',
     description: 'In this level we have to go all the way round',
-    unlocksLevels: ['0005'],
+    unlocksLevels: ['0005', '0011'],
     unlocksInstructions: ['RGHT'],
     bestStats: {
         cycles: 4,

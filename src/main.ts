@@ -57,40 +57,15 @@ Object.keys(levelModules).forEach((fileName) => {
             if (tileObj.name) {
                 return tileObj
             }
-            // Find which instruction this tile matches by comparing properties
-            // First try to match by symbol (most unique identifier)
-            for (const [instructionName, instruction] of Object.entries(
-                storeInstance.instructions,
-            )) {
-                const inst = instruction as {
-                    symbol?: string
-                    execute?: unknown
-                    description?: string
-                    [key: string]: unknown
-                }
-                if (tileObj.symbol && tileObj.symbol === inst.symbol) {
-                    return { ...tileObj, name: instructionName }
-                }
-            }
-            // If symbol matching fails, try to match by checking if tile properties match instruction properties
-            // This handles cases where the tile was created by spreading an instruction object
-            for (const [instructionName, instruction] of Object.entries(
-                storeInstance.instructions,
-            )) {
-                const inst = instruction as {
-                    symbol?: string
-                    execute?: unknown
-                    description?: string
-                    [key: string]: unknown
-                }
-                // Check if tile has the same execute function reference or same description
-                if (
-                    tileObj.execute === inst.execute ||
-                    (tileObj.description && tileObj.description === inst.description)
-                ) {
-                    return { ...tileObj, name: instructionName }
-                }
-            }
+            // Portals and several stack operations share a symbol.
+            const entries = Object.entries(storeInstance.instructions)
+            const match =
+                entries.find(
+                    ([, tile]) =>
+                        tile.description === tileObj.description ||
+                        (tile.execute && tile.execute === tileObj.execute),
+                ) ?? entries.find(([, tile]) => tile.symbol === tileObj.symbol)
+            if (match) return { ...tileObj, name: match[0] }
             // If no match found, return tile as-is (might cause issues but at least won't crash)
             console.warn(`Could not find instruction name for tile with symbol: ${tileObj.symbol}`)
             return tileObj

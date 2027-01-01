@@ -205,7 +205,53 @@ const cycleScenario = (blockName: string, scenarios: Scenario[]) => {
 }
 
 // Block demonstration configurations
+const gateDemo: Scenario = {
+    cols: 4,
+    rows: 1,
+    tiles: [
+        { name: 'STRT', x: 1, y: 1 },
+        { name: 'SWCH', x: 2, y: 1 },
+        { name: 'DOOR', x: 3, y: 1 },
+        { name: 'FINI', x: 4, y: 1 },
+    ],
+}
+const phoneDemo: Scenario = {
+    cols: 5,
+    rows: 3,
+    tiles: [
+        { name: 'STRT', x: 1, y: 1 },
+        { name: 'READ', x: 2, y: 1 },
+        { name: 'CALL', x: 3, y: 1 },
+        { name: 'FINI', x: 4, y: 1 },
+        { name: 'STRT', x: 1, y: 3 },
+        { name: 'PICK', x: 3, y: 3 },
+        { name: 'FINI', x: 5, y: 3 },
+    ],
+    validation: [{ input: [7], finalStack: [7] }],
+}
 const blockDemos: BlockDemo[] = [
+    { name: 'SWCH', category: 'Navigation', scenarios: [gateDemo] },
+    { name: 'DOOR', category: 'Navigation', scenarios: [gateDemo] },
+    { name: 'CALL', category: 'Teamwork', scenarios: [phoneDemo] },
+    { name: 'PICK', category: 'Teamwork', scenarios: [phoneDemo] },
+    {
+        name: 'ROTA',
+        category: 'Stack',
+        scenarios: [
+            {
+                cols: 5,
+                rows: 1,
+                tiles: [
+                    { name: 'STRT', x: 1, y: 1 },
+                    { name: 'READ', x: 2, y: 1 },
+                    { name: 'READ', x: 3, y: 1 },
+                    { name: 'ROTA', x: 4, y: 1 },
+                    { name: 'FINI', x: 5, y: 1 },
+                ],
+                validation: [{ input: [2, 6], finalStack: [2, 6] }],
+            },
+        ],
+    },
     {
         name: 'STRT',
         category: 'Navigation',

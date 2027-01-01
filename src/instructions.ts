@@ -29,6 +29,7 @@ type Direction = 'up' | 'down' | 'left' | 'right'
 interface Bird {
     x: number | null
     y: number | null
+    answered?: boolean
     flappingImage: boolean
     direction: Direction
     stack: number[]
@@ -102,6 +103,12 @@ export default {
                 return 'NOMOVE'
             }
 
+            if (board.allTiles?.some((t) => t.name === 'CALL' && !t.state)) {
+                return board.dieBird('errors.noAnswer', bird)
+            }
+            if (board.allTiles?.some((t) => t.name === 'DOOR' && !t.state)) {
+                return board.dieBird('errors.lockedDoor', bird)
+            }
             // Last bird - don't remove it yet, keep it visible on FINI tile
             if (board.selectedTestCase) {
                 const expected = toRaw(board.selectedTestCase.finalStack || [])
@@ -119,6 +126,76 @@ export default {
                 await board.finish()
                 return 'NOMOVE'
             }
+        },
+    },
+    SWCH: {
+        symbol: 'bi-toggle-on',
+        description: 'instructions.SWCH',
+        instructionClass: 'D',
+        async execute(_bird: Bird, board: Board) {
+            for (const tile of board.allTiles ?? [])
+                if (tile.name === 'DOOR') {
+                    tile.state = tile.state ? 0 : 1
+                    tile.symbol = tile.state ? 'bi-door-open-fill' : 'bi-door-closed-fill'
+                }
+        },
+    },
+    DOOR: {
+        symbol: 'bi-door-closed-fill',
+        description: 'instructions.DOOR',
+        instructionClass: 'D',
+        async execute(bird: Bird, board: Board, tile: Tile) {
+            if (!tile.state) await board.dieBird('errors.lockedDoor', bird)
+        },
+    },
+    CALL: {
+        symbol: 'bi-telephone-outbound-fill',
+        description: 'instructions.CALL',
+        instructionClass: 'D',
+        async execute(bird: Bird, board: Board, tile: Tile) {
+            if (!bird.stack.length) return board.dieBird('errors.stackEmpty', bird)
+            const receiver = board.birds?.find(
+                (other) =>
+                    other !== bird &&
+                    board.allTiles?.some(
+                        (t) =>
+                            t.name === 'PICK' &&
+                            t.x === other.x &&
+                            t.y === other.y &&
+                            !other.answered,
+                    ),
+            )
+            if (!receiver) {
+                if (!board.birds || board.birds.length < 2)
+                    return board.dieBird('errors.noAnswer', bird)
+                return 'NOMOVE'
+            }
+            receiver.stack.push(bird.stack.pop()!)
+            receiver.answered = true
+            tile.state = 1
+        },
+    },
+    PICK: {
+        symbol: 'bi-telephone-inbound-fill',
+        description: 'instructions.PICK',
+        instructionClass: 'D',
+        async execute(bird: Bird, board: Board) {
+            if (!bird.answered) {
+                if (!board.birds || board.birds.length < 2)
+                    return board.dieBird('errors.noAnswer', bird)
+                return 'NOMOVE'
+            }
+            bird.answered = false
+        },
+    },
+    ROTA: {
+        symbol: 'bi-arrow-down-up',
+        description: 'instructions.ROTA',
+        instructionClass: 'B',
+        async execute(bird: Bird, board: Board) {
+            const top = bird.stack.pop()
+            if (top === undefined) return board.dieBird('errors.stackEmpty', bird)
+            bird.stack.unshift(top)
         },
     },
     UPWD: {
