@@ -1,8 +1,8 @@
-import { createApp, markRaw } from 'vue'
+import { createApp, markRaw, watchEffect } from 'vue'
 import { createPinia } from 'pinia'
 import App from './App.vue'
 import router from './router'
-import { useStore } from './store'
+import { detectLanguage, useStore } from './store'
 import instructions from './instructions'
 import './assets/theme.css'
 import 'bootstrap-icons/font/bootstrap-icons.css'
@@ -23,6 +23,12 @@ app.use(router)
 app.use(createVfm())
 
 const storeInstance = useStore()
+window.addEventListener('languagechange', () => {
+    storeInstance.browserLanguage = detectLanguage()
+})
+watchEffect(() => {
+    document.documentElement.lang = storeInstance.locale
+})
 
 for (const [instructionName, instruction] of Object.entries(instructions)) {
     ;(instruction as { name?: string }).name = instructionName

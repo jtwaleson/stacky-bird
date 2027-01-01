@@ -24,9 +24,12 @@
             <label
                 ><i class="bi-globe2" /><select
                     :aria-label="$t('menu.language')"
-                    :value="store.locale"
+                    :value="store.languagePreference"
                     @change="store.setLanguage(($event.target as HTMLSelectElement).value)"
                 >
+                    <option value="auto">
+                        {{ $t('menu.autoLanguage') }} ({{ store.languages[store.browserLanguage] }})
+                    </option>
                     <option v-for="(label, lang) in store.languages" :key="lang" :value="lang">
                         {{ label }}
                     </option></select

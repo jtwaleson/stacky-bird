@@ -20,6 +20,7 @@ Object.defineProperty(globalThis, 'localStorage', {
     value: {
         getItem: (key) => saved.get(key) ?? null,
         setItem: (key, value) => saved.set(key, value),
+        removeItem: (key) => saved.delete(key),
     },
 })
 const { default: ops } = await import('../src/instructions.ts')
@@ -30,6 +31,28 @@ for (const file of readdirSync('src/levels').filter((f) => f.endsWith('.ts'))) {
 const languages = ['en', 'es', 'nl'].map((lang) =>
     JSON.parse(readFileSync('src/translations/' + lang + '.json', 'utf8')),
 )
+test('Auto uses the first supported browser language and respects saved choices', async () => {
+    const { detectLanguage, useStore } = await import('../src/store.ts')
+    assert.equal(detectLanguage(['fr', 'es-MX', 'nl-BE']), 'es')
+    assert.equal(detectLanguage(['NL-be', 'en-US']), 'nl')
+    assert.equal(detectLanguage(['en-GB', 'es']), 'en')
+    assert.equal(detectLanguage(['de-DE', 'fr-FR']), 'en')
+    assert.equal(detectLanguage([]), 'en')
+
+    saved.set('language', 'unknown')
+    const store = useStore(createPinia())
+    store.browserLanguage = 'nl'
+    assert.equal(store.locale, 'nl')
+    store.setLanguage('es')
+    store.browserLanguage = 'en'
+    assert.equal(store.locale, 'es')
+    const restored = useStore(createPinia())
+    assert.equal(restored.languagePreference, 'es')
+    restored.browserLanguage = 'nl'
+    restored.setLanguage('auto')
+    assert.equal(restored.locale, 'nl')
+    assert.equal(saved.has('language'), false)
+})
 test('Every puzzle can be reached from the first one and has valid tiles and translations', () => {
     const seen = new Set(['0001'])
     for (const id of seen) {

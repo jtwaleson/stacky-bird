@@ -4,7 +4,24 @@ export type { LevelStats } from './scoring'
 import { defineStore } from 'pinia'
 import { toRaw } from 'vue'
 
-const languageCode = localStorage.getItem('language') || 'en'
+const languages = { en: 'English', nl: 'Nederlands', es: 'Español' }
+type Language = keyof typeof languages
+
+function languagePreference(code: string | null): Language | 'auto' {
+    return code && Object.hasOwn(languages, code) ? (code as Language) : 'auto'
+}
+
+export function detectLanguage(
+    preferences: readonly string[] = navigator.languages?.length
+        ? navigator.languages
+        : [navigator.language],
+): Language {
+    for (const tag of preferences) {
+        const code = languagePreference(tag.toLowerCase().split('-')[0]!)
+        if (code !== 'auto') return code
+    }
+    return 'en'
+}
 
 type Direction = 'up' | 'down' | 'left' | 'right'
 
@@ -54,17 +71,19 @@ export const useStore = defineStore('main', {
     state: () => ({
         instructions: {} as Record<string, Instruction>,
         levels: {} as Record<string, Level>,
-        locale: languageCode,
+        languagePreference: languagePreference(localStorage.getItem('language')),
+        browserLanguage: detectLanguage(),
         levelStats: readRecords<LevelStats>('levelStats'),
         records: readRecords<RecordBook>('flightRecords'),
     }),
     getters: {
         languages() {
-            return {
-                en: 'English',
-                nl: 'Nederlands',
-                es: 'Español',
-            }
+            return languages
+        },
+        locale(state): Language {
+            return state.languagePreference === 'auto'
+                ? state.browserLanguage
+                : state.languagePreference
         },
         completedLevels(state): Level[] {
             const result: Level[] = []
@@ -171,8 +190,9 @@ export const useStore = defineStore('main', {
             this.instructions[instruction.name] = instruction
         },
         setLanguage(languageCode: string) {
-            this.locale = languageCode
-            localStorage.setItem('language', languageCode)
+            this.languagePreference = languagePreference(languageCode)
+            if (this.languagePreference === 'auto') localStorage.removeItem('language')
+            else localStorage.setItem('language', this.languagePreference)
         },
         registerLevel(level: Level) {
             if (level.name in this.levels) {
