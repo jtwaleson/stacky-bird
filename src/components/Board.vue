@@ -299,7 +299,7 @@
                                     class="trace"
                                     :class="{
                                         marking,
-                                        visited: trail.has(address(x, y)),
+                                        visited: trail.get(address(x, y)) === 1,
                                         occupied: allTiles.some(
                                             (tile) => tile.x === x && tile.y === y,
                                         ),
@@ -308,6 +308,17 @@
                                     :style="{ gridColumn: x, gridRow: y }"
                                     @click.stop="togglePoint(x, y)"
                                 >
+                                    <span
+                                        v-if="(trail.get(address(x, y)) ?? 0) > 1"
+                                        class="visits"
+                                        :key="trail.get(address(x, y))"
+                                        :aria-label="
+                                            $tr('board.visits', {
+                                                count: trail.get(address(x, y))!,
+                                            })
+                                        "
+                                        >{{ trail.get(address(x, y)) }}</span
+                                    >
                                     <svg
                                         v-if="failure?.cell === address(x, y)"
                                         class="impact"
@@ -690,6 +701,7 @@ function capture() {
     return {
         positions,
         actions,
+        trail: trail.value,
         cycle: cyclesCount.value,
         peak: maxBirdConcurrency.value,
         birds: cloneDeep(toRaw(birds.value)),
@@ -703,15 +715,15 @@ function capture() {
 }
 // A bounded, non-reactive snapshot per cycle, including all mutable instruction state.
 const frames = shallowRef<ReturnType<typeof capture>[]>([])
-const trail = computed(
-    () =>
-        new Set(
-            frames.value
-                .filter((f) => f.test === selectedTestCase.value)
-                .flatMap((f) => f.positions),
-        ),
-)
+// Count arrivals instead of ticks. WAIT, phone calls and breakpoints can
+// hold a bird in place. Each frame keeps its own immutable route snapshot.
+const trail = shallowRef<ReadonlyMap<string, number>>(new Map())
+function recordVisit(cell: string) {
+    if (props.wikiMode) return
+    trail.value = new Map(trail.value).set(cell, (trail.value.get(cell) ?? 0) + 1)
+}
 function clearTrace() {
+    trail.value = new Map()
     frames.value = []
     failure.value = null
     pausedAt.value = ''
@@ -724,6 +736,7 @@ function rewind(index = frames.value.length - 1) {
     frames.value = frames.value.slice(0, index)
     failure.value = null
     pausedAt.value = ''
+    trail.value = frame.trail
     cyclesCount.value = frame.cycle
     maxBirdConcurrency.value = frame.peak
     birds.value = frame.birds
@@ -1144,6 +1157,7 @@ let nextBirdId = 0
 function spawnBird(start = allTiles.value.find((t) => t.name === 'STRT')) {
     if (!start) throw new Error('Missing start tile')
     const directions = start.outgoingDirections as Direction[] | undefined
+    recordVisit(address(start.x, start.y))
     birds.value.push({
         id: nextBirdId++,
         x: start.x,
@@ -1261,6 +1275,7 @@ const moveBird = (bird: Bird, distance = 1): Promise<void> | void => {
     // Move bird
     bird.x = newX
     bird.y = newY
+    recordVisit(birdCell(bird))
     bird.birdClasses.length = 0
     bird.birdClasses.push(toRaw(bird.direction))
 
@@ -1373,6 +1388,7 @@ const finish = () => {
         // More test cases to go - reset board for next test case (but keep stats)
         sounds.playSoundFinish()
         reset(true)
+        trail.value = new Map()
         selectedTestCase.value = nextTestCase
     }
 }
@@ -1502,6 +1518,7 @@ const step = async () => {
         if (disposed || stopping || showLevelCompletedModal.value || !birds.value.length) return
         if (!birds.value.includes(bird)) continue
         if (shouldMove === 'SKIP') {
+            recordVisit(birdCell(bird))
             // A portal also lights up its exit, which has no execution cycle.
             activate(birdCell(bird))
             await sleep(2 * speed.value)
@@ -2785,6 +2802,7 @@ onBeforeUnmount(() => {
 .trace {
     position: relative;
     z-index: 24;
+    container-type: inline-size;
     pointer-events: none;
     border-radius: 12%;
 }
@@ -2867,6 +2885,40 @@ onBeforeUnmount(() => {
 .instruments .debug-tools button[aria-expanded='true'] {
     background: #2059ae;
     color: white;
+}
+.visits {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    border-radius: 999px;
+    min-width: 44%;
+    height: 44%;
+    padding: 0 6%;
+    background: #2064ac;
+    color: white;
+    font: 900 clamp(11px, 25cqw, 17px)/1 var(--font-main);
+    font-variant-numeric: tabular-nums;
+    box-shadow: 0 0 0 2px #fff;
+    animation: visit 0.2s ease-out;
+}
+.trace.occupied .visits {
+    inset: -4% -4% auto auto;
+    translate: none;
+    background: #14345a;
+    min-width: 34%;
+    height: 34%;
+    font-size: clamp(10px, 20cqw, 15px);
+}
+@keyframes visit {
+    from {
+        scale: 0.75;
+    }
+    60% {
+        scale: 1.13;
+    }
 }
 .trace.visited::before {
     inset: 40%;
