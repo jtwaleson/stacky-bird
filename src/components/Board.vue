@@ -1368,7 +1368,12 @@ async function land(bird: Bird) {
     if (movement.length) await Promise.allSettled(movement.map((a) => a.finished))
     if (disposed || stopping || !birds.value.includes(bird)) return
     recordVisit(cell)
+    if (!bird.birdClasses.includes('jumping')) return
     bird.birdClasses = bird.birdClasses.filter((cls) => cls !== 'jumping')
+    // Consecutive JMP1s can land and take off in one frame. Flush the class
+    // removal so the browser starts a fresh vault on the next jump.
+    await nextTick()
+    sprite?.getAnimations()
 }
 
 const moveBird = (bird: Bird, arrivals: Promise<void>[], distance = 1): Promise<void> | void => {
