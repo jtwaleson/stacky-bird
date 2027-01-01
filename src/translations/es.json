@@ -34,18 +34,28 @@
       "countTitle": "¿Cuántos quedan?",
       "countdown": "En un bucle, tu pájaro vuelve a pasar por los mismos bloques. En cada vuelta, dale a GEQ1 una copia del número para que puedas seguir restando hasta llegar a cero.",
       "countdownTitle": "Cuenta atrás",
+      "crew": "Cada pájaro tiene su propio color y su propio Stack. Todos leen de la misma lista. Llévalos a la meta y asegúrate de que el último en llegar lleve el resultado.",
+      "crewTitle": "¡En equipo!",
       "cross": "Tu pájaro sale de STRT hacia la derecha. Si vuelve a pasar por ahí, sigue en la dirección que llevaba.",
       "crossTitle": "¿Otra vez por aquí?",
       "decrement": "SUB1 resta 1 al número de arriba. ¿Qué pasa si empiezas en cero?",
       "decrementTitle": "Uno menos",
+      "delay": "Los portales llevan al pájaro de abajo hasta la fila central. WAIT lo detiene durante dos turnos. ¿Qué puede hacer el otro pájaro mientras tanto?",
+      "delayTitle": "Un atajo con espera",
       "deliver": "¡El Stack ya coincide con el resultado! Ahora guía a tu pájaro por READ y lleva el número hasta la bandera. La misma ruta debe servir para todas las pruebas.",
       "discard": "VOID quita el número de arriba. Úsalo solo en la ruta en la que tu pájaro debe llegar con el Stack vacío.",
       "discardTitle": "Fuera del Stack",
+      "distance": "Ya puedes colocar SRT2. Deja el número mayor arriba, listo para enviarlo. Falta un teléfono en cada extremo. ¿Dónde los pondrás?",
+      "distanceTitle": "Dos llamadas",
+      "drop": "El primer pájaro deja un número en DUMP y el siguiente lo recoge. SRT2 ordena los dos números de arriba para que el mayor quede encima.",
+      "dropTitle": "Correo para ti",
       "empty": "Si ya no quedan números por leer, INSZ coloca un 0 en el Stack. Comprueba cuántos quedan antes de usar READ.",
       "emptyTitle": "¿Y si la lista está vacía?",
       "fast": "Pulsa la doble flecha junto a «Volar» para acelerar. Vuelve a pulsarla para hacer una pausa o pulsa «Volar» para recuperar la velocidad normal.",
       "fastTitle": "¡A toda velocidad!",
       "flight": "Tu pájaro sale hacia la derecha y sigue las instrucciones de cada bloque. Pulsa «Un paso» para avanzar una casilla. ¡Llévalo hasta la bandera verde!",
+      "formation": "Los dos pájaros de arriba forman un equipo y los de abajo, otro. Si las sumas son 7 y 5, el último pájaro debe llevar 7 + 5 + 7 = 19. ¡Ojo con la puerta!",
+      "formationTitle": "Dos equipos, un resultado",
       "ghost": "La flecha te muestra hacia dónde saldrá el fantasma. En cada turno, primero se mueve tu pájaro y luego el fantasma. Usa «Un paso» para ver cuándo cruzar.",
       "ghostTitle": "¡Un fantasma!",
       "history": "Pon el vuelo en pausa y abre el historial. Elige un paso anterior para ver dónde estaban tu pájaro y los fantasmas. ¿Cuándo conviene cruzar?",
@@ -71,8 +81,12 @@
       "playTitle": "¡Ya puedes volar sin parar!",
       "read": "Tu pájaro lleva los números en el Stack. Imagina una pila de platos. Cada número nuevo va arriba y es el primero en salir. Pulsa READ para recoger el primer número.",
       "readTitle": "Tu primer Stack",
+      "relay": "Ya puedes colocar PICK. Un pájaro puede recibir un número, hacer una operación y enviar el resultado con CALL. Si hay varios pájaros en PICK, tiene prioridad el que salió desde más arriba.",
+      "relayTitle": "Pasa el mensaje",
       "repeat": "Ya sabes copiar un número. Ahora toca repetir la pareja entera. Fíjate en el orden que pide la meta y lee el Stack de arriba abajo.",
       "repeatTitle": "Dos veces la misma pareja",
+      "reply": "Si dos pájaros llegan a READ en el mismo turno, lee primero el que salió desde más arriba. CALL saca el número de arriba del Stack para enviarlo. ¿Qué quieres conservar?",
+      "replyTitle": "¿Quién lee primero?",
       "reuse": "Cada vez que tu pájaro pasa por READ recoge el siguiente número. ¿Cómo puedes hacer que vuelva a pasar por el mismo bloque?",
       "reuseTitle": "Dos lecturas, un solo bloque",
       "rewind": "¿Te pasaste de largo? Pon el vuelo en pausa y pulsa «Retroceder» para volver al paso anterior. Puedes seguir desde ahí.",
@@ -395,11 +409,42 @@
       "description": "Recoge tres números y pasa el de arriba al fondo del Stack.",
       "displayName": "Al fondo",
       "hint": "Recorre cada fila hasta el final antes de bajar a la siguiente."
+    },
+    "3001": {
+      "description": "Abre la puerta, envía el número y súmale 1 antes de aterrizar.",
+      "displayName": "Bajo llave",
+      "hint": "El pájaro de arriba puede abrir la puerta antes de llamar. Abajo, deja espacio para un salto."
+    },
+    "3002": {
+      "description": "Resta el primer número al segundo. Debajo del resultado debe quedar una copia del primero.",
+      "displayName": "¡Devuélveme la llamada!",
+      "hint": "Haz una copia antes de llamar. El pájaro de abajo puede restar el número que reciba y devolver el resultado por teléfono."
+    },
+    "3003": {
+      "description": "Suma los dos primeros números y resta esa suma al tercero.",
+      "displayName": "Tres en línea",
+      "hint": "El pájaro del medio tiene que sumar antes de llamar. ¿Cuándo debe saltar el de abajo para recibir esa llamada?"
+    },
+    "3004": {
+      "description": "Coloca el mayor arriba y repite la pareja en el mismo orden.",
+      "displayName": "El buzón",
+      "hint": "Salta hacia abajo hasta DUMP antes de que termine la espera. Después de SRT2, copia los dos números a la vez."
+    },
+    "3005": {
+      "description": "Suma al segundo número la distancia entre el primero y el tercero.",
+      "displayName": "Larga distancia",
+      "hint": "El pájaro de arriba recoge el primer número y el tercero. Envía primero el mayor. El de abajo puede sumarlo y luego restar el menor."
+    },
+    "3006": {
+      "description": "Suma los números de cada pareja. Suma ambos resultados y añade otra vez el mayor.",
+      "displayName": "Vuelo de cuatro",
+      "hint": "Empieza con una llamada por pareja. Envía la suma de arriba al pájaro de abajo. Ordena los dos resultados y copia el mayor antes de sumarlo todo."
     }
   },
   "menu": {
     "about": "Sobre Stacky Bird",
     "ageNote": "Para mentes curiosas de cualquier edad. Cada reto te enseña algo nuevo sobre programación.",
+    "airTraffic": "Tráfico aéreo",
     "aurora": "Aurora",
     "autoLanguage": "Automático",
     "berry": "Mora",

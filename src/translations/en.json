@@ -34,18 +34,28 @@
       "countTitle": "How many are left?",
       "countdown": "A loop brings your bird back to the same blocks. Test a copy with GEQ1 each lap so the original can count down to zero.",
       "countdownTitle": "Count down in a loop",
+      "crew": "Each bird has its own color and Stack. They share one input. Land them all, with the answer on the last bird to reach a flag.",
+      "crewTitle": "Meet your crew",
       "cross": "Your bird flies right when it starts. If it visits STRT again, it keeps going in the direction it came from.",
       "crossTitle": "Back through the start",
       "decrement": "SUB1 takes one away from the top number. It works even when you start at zero.",
       "decrementTitle": "One less",
+      "delay": "The two portals connect the lower route to the middle row. WAIT holds the bird for two turns. What could the other bird do in that time?",
+      "delayTitle": "A shortcut with a catch",
       "deliver": "Now the stack matches the expected result! On the board, fly over READ and take the number to the flag. Your route must work for every test.",
       "discard": "VOID removes the top number. Send your bird through it only on the route where you need an empty stack.",
       "discardTitle": "Drop a number",
+      "distance": "You can now place SRT2. It puts the larger number on top, ready to send. One phone at each end is missing. Where should they go?",
+      "distanceTitle": "Two calls, one gap",
+      "drop": "The first bird leaves a number on DUMP. The next one picks it up. SRT2 puts the larger of the top two numbers on top.",
+      "dropTitle": "A shared mailbox",
       "empty": "With no numbers left, INSZ puts a zero on the stack. Check before you use READ so your route works for an empty list too.",
       "emptyTitle": "What if there’s no input?",
       "fast": "Press the double arrow next to Play to fly faster. Press it again to pause, or press Play to return to normal speed.",
       "fastTitle": "Speed up with Fast",
       "flight": "Meet your bird! It flies right and follows the instructions it lands on. Press Step to move one square at a time. Reach the green flag to finish.",
+      "formation": "The top two birds form one team and the bottom two form another. If their totals are 7 and 5, the final bird should bring 7 + 5 + 7 = 19. Watch the door, too!",
+      "formationTitle": "Two teams, one score",
       "ghost": "The arrow shows the ghost’s first move. It moves after you do. Use Step to find a safe moment to cross.",
       "ghostTitle": "Watch the ghost",
       "history": "Pause and open History. Choose an earlier step to rewind both your bird and the ghosts. Can you spot a safe crossing?",
@@ -71,8 +81,12 @@
       "playTitle": "Fly automatically",
       "read": "Your bird carries numbers in a stack, like a pile of plates. It starts empty. Try READ to pick up the first number from Input.",
       "readTitle": "Meet the stack",
+      "relay": "You can now place PICK. A bird can receive a number, work on it and send it on with CALL. Each call goes to the first free receiver in start order, from top to bottom.",
+      "relayTitle": "Pass it on",
       "repeat": "You’ve copied one number before. This time the two numbers must appear together twice. Read the goal from the top of the stack down.",
       "repeatTitle": "Repeat a pair",
+      "reply": "When two birds reach READ on the same turn, the one that started higher up reads first. A call takes the top number off the sender’s Stack. What should stay behind?",
+      "replyTitle": "One list, two readers",
       "reuse": "Each time your bird crosses READ it picks up another number. Can you bring it back to the same block from a different direction?",
       "reuseTitle": "One block, two visits",
       "rewind": "Missed a turn? Pause and press Back one step to see where your bird was. You can step forward again from there.",
@@ -201,7 +215,7 @@
     "ROTA": "Move the top number to the bottom",
     "SIZE": "Return the amount of items on the stack",
     "SPWN": "Spawn an additional bird",
-    "SRT2": "Sort the top 2 items on the stack",
+    "SRT2": "Sort the top two numbers on the Stack, larger one on top.",
     "SRTA": "Sort all items on the stack",
     "SRTN": "Pop N, then sort the top N items on the stack",
     "STRT": "Your bird starts here and flies right.",
@@ -395,11 +409,42 @@
       "description": "Collect three numbers. ROTA moves the top one to the bottom.",
       "displayName": "Round trip",
       "hint": "Follow each row to the end before turning down."
+    },
+    "3001": {
+      "description": "Open the gate, send the number and land with that number plus one.",
+      "displayName": "Lock and Key",
+      "hint": "The top bird can open the door before making the call. Leave room for a jump on the other side."
+    },
+    "3002": {
+      "description": "Subtract the first number from the second. Keep the first below the answer.",
+      "displayName": "Call Me Back",
+      "hint": "Keep a copy of the first number before you send it. The lower bird can subtract the incoming number and call back."
+    },
+    "3003": {
+      "description": "Subtract the sum of the first two numbers from the third.",
+      "displayName": "Three on the Line",
+      "hint": "The middle bird needs to combine two numbers before it makes the second call. Time the bottom jump to meet that call."
+    },
+    "3004": {
+      "description": "Sort the pair with the larger number on top, then repeat the pair.",
+      "displayName": "The Drop Box",
+      "hint": "Jump down to DUMP before the timer runs out. After SRT2, copy both numbers together."
+    },
+    "3005": {
+      "description": "Add the distance between the first and third numbers to the second.",
+      "displayName": "Long Distance",
+      "hint": "The top bird gets the first and third numbers. Send the larger one first. The bottom bird can add it, then subtract the smaller one."
+    },
+    "3006": {
+      "description": "Sum each pair, then add both totals and a bonus copy of the larger one.",
+      "displayName": "Four in Formation",
+      "hint": "The first two calls pair up neighboring birds. Send the top pair’s sum down, sort both sums and copy the larger one before totaling the Stack."
     }
   },
   "menu": {
     "about": "About Stacky Bird",
     "ageNote": "Made for kids and curious grown-ups. Each puzzle teaches a new programming idea.",
+    "airTraffic": "Air Traffic",
     "aurora": "Aurora",
     "autoLanguage": "Auto",
     "berry": "Berry",

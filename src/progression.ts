@@ -27,6 +27,11 @@ export const chapters = [
         levels: ['2013', '2014', '2018', '2015', '2016', '2017'],
         tint: '104deg',
     },
+    {
+        title: 'menu.airTraffic',
+        levels: ['3001', '3002', '3003', '3004', '3005', '3006'],
+        tint: '205deg',
+    },
 ]
 
 export const flightOrder = chapters.flatMap((chapter) => chapter.levels)

@@ -1,0 +1,37 @@
+import instructions from '../instructions'
+
+export default {
+    displayName: 'Call Me Back',
+    description: 'Subtract the first number from the second. Keep the first below the answer.',
+    hint: 'true',
+    unlocksLevels: ['3003'],
+    unlocksInstructions: ['PICK'],
+    bestStats: { blocksUsed: 6, cycles: 40, maxConcurrency: 2 },
+    levelTiles: [
+        { x: 1, y: 1, ...instructions.STRT },
+        { x: 2, y: 1, ...instructions.READ },
+        { x: 4, y: 1, ...instructions.CALL },
+        { x: 6, y: 1, ...instructions.BLCK },
+        { x: 6, y: 2, ...instructions.PICK },
+        { x: 4, y: 2, ...instructions.FINI },
+        { x: 1, y: 7, ...instructions.STRT },
+        { x: 2, y: 7, ...instructions.READ },
+        { x: 3, y: 7, ...instructions.PICK },
+        { x: 5, y: 6, ...instructions.CALL },
+        { x: 5, y: 5, ...instructions.FINI },
+        { x: 4, y: 6, ...instructions.BLCK },
+        { x: 1, y: 4, ...instructions.BLCK },
+        { x: 2, y: 4, ...instructions.BLCK },
+        { x: 3, y: 4, ...instructions.BLCK },
+        { x: 4, y: 4, ...instructions.BLCK },
+        { x: 5, y: 4, ...instructions.BLCK },
+        { x: 6, y: 4, ...instructions.BLCK },
+        { x: 7, y: 4, ...instructions.BLCK },
+    ],
+    validation: [
+        { input: [3, 8], finalStack: [5, 3] },
+        { input: [9, 2], finalStack: [-7, 9] },
+        { input: [-5, 0], finalStack: [5, -5] },
+        { input: [4, 4], finalStack: [0, 4] },
+    ],
+}

@@ -1,0 +1,37 @@
+import instructions from '../instructions'
+
+export default {
+    displayName: 'Three on the Line',
+    description: 'Subtract the sum of the first two numbers from the third.',
+    hint: 'true',
+    unlocksLevels: ['3004'],
+    unlocksInstructions: [],
+    bestStats: { blocksUsed: 7, cycles: 32, maxConcurrency: 3 },
+    levelTiles: [
+        { x: 1, y: 1, ...instructions.STRT },
+        { x: 2, y: 1, ...instructions.READ },
+        { x: 3, y: 1, ...instructions.CALL },
+        { x: 5, y: 1, ...instructions.BLCK },
+        { x: 6, y: 2, ...instructions.FINI },
+        { x: 1, y: 4, ...instructions.STRT },
+        { x: 2, y: 4, ...instructions.READ },
+        { x: 3, y: 4, ...instructions.PICK },
+        { x: 5, y: 4, ...instructions.CALL },
+        { x: 6, y: 5, ...instructions.FINI },
+        { x: 1, y: 7, ...instructions.STRT },
+        { x: 2, y: 7, ...instructions.READ },
+        { x: 4, y: 7, ...instructions.BLCK },
+        { x: 5, y: 7, ...instructions.PICK },
+        { x: 7, y: 6, ...instructions.FINI },
+        { x: 3, y: 2, ...instructions.BLCK },
+        { x: 3, y: 3, ...instructions.BLCK },
+        { x: 5, y: 5, ...instructions.BLCK },
+        { x: 5, y: 6, ...instructions.BLCK },
+    ],
+    validation: [
+        { input: [4, 2, 10], finalStack: [4] },
+        { input: [1, 8, 2], finalStack: [-7] },
+        { input: [-2, 3, 1], finalStack: [0] },
+        { input: [3, -5, -9], finalStack: [-7] },
+    ],
+}

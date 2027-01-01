@@ -1,0 +1,36 @@
+import instructions from '../instructions'
+
+export default {
+    displayName: 'Lock and Key',
+    description: 'Open the gate, send the number and land with that number plus one.',
+    hint: 'true',
+    unlocksLevels: ['3002'],
+    unlocksInstructions: ['CALL'],
+    bestStats: { blocksUsed: 6, cycles: 48, maxConcurrency: 2 },
+    levelTiles: [
+        { x: 1, y: 2, ...instructions.STRT },
+        { x: 2, y: 2, ...instructions.READ },
+        { x: 4, y: 1, ...instructions.SWCH },
+        { x: 4, y: 2, ...instructions.BLCK },
+        { x: 5, y: 2, ...instructions.CALL },
+        { x: 5, y: 3, ...instructions.FINI },
+        { x: 1, y: 6, ...instructions.STRT },
+        { x: 2, y: 6, ...instructions.PICK },
+        { x: 3, y: 6, ...instructions.DOOR },
+        { x: 5, y: 6, ...instructions.BLCK },
+        { x: 7, y: 7, ...instructions.FINI },
+        { x: 1, y: 4, ...instructions.BLCK },
+        { x: 2, y: 4, ...instructions.BLCK },
+        { x: 3, y: 4, ...instructions.BLCK },
+        { x: 4, y: 4, ...instructions.BLCK },
+        { x: 5, y: 4, ...instructions.BLCK },
+        { x: 6, y: 4, ...instructions.BLCK },
+        { x: 7, y: 4, ...instructions.BLCK },
+    ],
+    validation: [
+        { input: [7], finalStack: [8] },
+        { input: [0], finalStack: [1] },
+        { input: [-1], finalStack: [0] },
+        { input: [-12], finalStack: [-11] },
+    ],
+}

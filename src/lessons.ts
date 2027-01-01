@@ -129,6 +129,36 @@ export const lessons: Record<string, Lesson> = {
     },
     '2017': { title: 'board.lessons.repeatTitle', text: 'board.lessons.repeat', tiles: ['DUP1'] },
     '2018': { title: 'board.lessons.rotateTitle', text: 'board.lessons.rotate', tiles: ['ROTA'] },
+    '3001': {
+        title: 'board.lessons.crewTitle',
+        text: 'board.lessons.crew',
+        tiles: ['STRT', 'STRT'],
+    },
+    '3002': {
+        title: 'board.lessons.replyTitle',
+        text: 'board.lessons.reply',
+        tiles: ['READ', 'READ'],
+    },
+    '3003': {
+        title: 'board.lessons.relayTitle',
+        text: 'board.lessons.relay',
+        tiles: ['PICK', 'CALL'],
+    },
+    '3004': {
+        title: 'board.lessons.delayTitle',
+        text: 'board.lessons.delay',
+        tiles: ['PRTI', 'PRTO', 'WAIT'],
+    },
+    '3005': {
+        title: 'board.lessons.distanceTitle',
+        text: 'board.lessons.distance',
+        tiles: ['SRT2'],
+    },
+    '3006': {
+        title: 'board.lessons.formationTitle',
+        text: 'board.lessons.formation',
+        tiles: ['STRT', 'STRT', 'STRT', 'STRT'],
+    },
 }
 
 const speedLessons: Record<Speed, Lesson> = {
@@ -192,6 +222,12 @@ export function guideFor(
             title: 'board.lessons.discardTitle',
             text: 'board.lessons.discard',
             tiles: ['VOID'],
+        })
+    if (id === '3004')
+        pages.push({
+            title: 'board.lessons.dropTitle',
+            text: 'board.lessons.drop',
+            tiles: ['DUMP', 'SRT2'],
         })
     return pages
 }

@@ -34,18 +34,28 @@
       "countTitle": "Hoeveel zijn er nog?",
       "countdown": "In een lus komt je vogel steeds langs dezelfde blokken. Laat GEQ1 elk rondje een kopie testen. Zo kun je met het andere getal verder aftellen.",
       "countdownTitle": "Aftellen in een lus",
+      "crew": "Elke vogel heeft een eigen kleur en Stack. Ze lezen uit dezelfde rij. Laat ze allemaal landen. De laatste vogel moet het antwoord bij zich hebben.",
+      "crewTitle": "Samen op pad",
       "cross": "Bij de start vliegt je vogel naar rechts. Komt hij later weer langs STRT? Dan vliegt hij gewoon rechtdoor.",
       "crossTitle": "Terug langs de start",
       "decrement": "SUB1 trekt 1 af van het bovenste getal. Dat werkt ook als je bij 0 begint.",
       "decrementTitle": "Eentje eraf",
+      "delay": "Via de portalen komt de onderste vogel op de middelste rij. Bij WAIT moet hij twee beurten wachten. Wat kan de andere vogel in die tijd doen?",
+      "delayTitle": "Even geduld",
       "deliver": "Dat klopt! Bij de vlag moet je stack er zo uitzien. Vlieg nu zelf langs READ en dan naar de vlag. Je route moet bij elke test kloppen.",
       "discard": "VOID haalt het bovenste getal weg. Stuur je vogel er alleen langs als hij met een lege stack bij de vlag moet komen.",
       "discardTitle": "Gooi een getal weg",
+      "distance": "Je kunt nu zelf SRT2 neerzetten. Het grootste getal komt bovenop, klaar om door te bellen. Aan beide kanten ontbreekt een telefoon. Waar zet je die neer?",
+      "distanceTitle": "Twee keer bellen",
+      "drop": "De eerste vogel laat een getal achter op DUMP. De volgende haalt het op. SRT2 zet van de bovenste twee getallen het grootste bovenop.",
+      "dropTitle": "Post voor jou",
       "empty": "Zijn de getallen op? Dan legt INSZ een 0 op de stack. Kijk dus eerst of er nog iets te pakken valt voor je naar READ vliegt.",
       "emptyTitle": "En als de rij leeg is?",
       "fast": "Druk op de dubbele pijl naast Vlieg om sneller te gaan. Druk nog eens om te pauzeren. Met Vlieg ga je weer op het gewone tempo.",
       "fastTitle": "Een tandje sneller",
       "flight": "Dit is je vogel! Druk op Stap om hem één vakje naar rechts te laten vliegen. Onderweg doet hij wat er op de blokken staat. Haal jij de groene vlag?",
+      "formation": "De bovenste twee vogels vormen een duo en de onderste twee ook. Komen ze uit op 7 en 5? Dan moet de laatste vogel 7 + 5 + 7 = 19 meenemen. Denk ook aan de deur!",
+      "formationTitle": "Twee duo’s, één score",
       "ghost": "Het pijltje laat zien waar het spook eerst naartoe gaat. Na elke stap van je vogel is het spook aan de beurt. Gebruik Stap om te kijken wanneer je erlangs kunt.",
       "ghostTitle": "Pas op voor het spook",
       "history": "Druk op Pauze en kies Terugkijken. Tik op een eerdere beurt. Je vogel én de spoken gaan terug naar hun oude plek. Zie je al wanneer je kunt oversteken?",
@@ -71,8 +81,12 @@
       "playTitle": "Je vogel kan nu zelf vliegen!",
       "read": "Je vogel bewaart getallen in een stack. Denk aan een stapel borden. Het laatste bord ligt bovenop. Druk op READ om je eerste getal te pakken.",
       "readTitle": "Wat is een stack?",
+      "relay": "Je kunt nu zelf PICK neerzetten. Een vogel kan een getal aannemen, ermee rekenen en de uitkomst doorbellen. Wachten er meer vogels bij PICK? Dan gaat de vogel die het hoogst begon voor.",
+      "relayTitle": "Geef het door",
       "repeat": "Eerder maakte je een kopie van één getal. Nu moet hetzelfde paar twee keer in de stack staan. Kijk goed in welke volgorde.",
       "repeatTitle": "Twee keer hetzelfde paar",
+      "reply": "Komen twee vogels tegelijk bij READ? Dan leest de vogel die hoger begon als eerste. Bij CALL verdwijnt het bovenste getal uit je Stack. Wat wil je zelf houden?",
+      "replyTitle": "Wie leest er eerst?",
       "reuse": "Telkens als je vogel over READ vliegt, pakt hij een getal. Kun je hem van een andere kant nog eens over hetzelfde blok laten vliegen?",
       "reuseTitle": "Twee keer langs hetzelfde blok",
       "rewind": "Een bocht gemist? Pauzeer en druk op Stap terug. Kijk waar je vogel was en vlieg vanaf daar weer verder.",
@@ -395,11 +409,42 @@
       "description": "Pak drie getallen en leg het bovenste onderop.",
       "displayName": "Boven wordt onder",
       "hint": "Vlieg steeds naar het einde van de rij en sla daar af naar beneden."
+    },
+    "3001": {
+      "description": "Open de deur, bel het getal door en tel er 1 bij op.",
+      "displayName": "De sluis",
+      "hint": "Laat de bovenste vogel eerst de deur openen en dan bellen. Houd beneden ruimte voor een sprong."
+    },
+    "3002": {
+      "description": "Trek het eerste getal af van het tweede. Onder het antwoord moet het eerste getal staan.",
+      "displayName": "Bel me terug",
+      "hint": "Maak een kopie voordat je belt. De onderste vogel kan het getal dat hij krijgt aftrekken en de uitkomst doorbellen."
+    },
+    "3003": {
+      "description": "Tel de eerste twee getallen op en trek de som af van het derde.",
+      "displayName": "Drie aan de lijn",
+      "hint": "Laat de middelste vogel eerst optellen en dan bellen. Wanneer moet de onderste vogel springen om op te nemen?"
+    },
+    "3004": {
+      "description": "Zet het grootste getal bovenaan en herhaal het tweetal in dezelfde volgorde.",
+      "displayName": "De brievenbus",
+      "hint": "Spring omlaag naar DUMP voordat de wachttijd om is. Kopieer na SRT2 beide getallen tegelijk."
+    },
+    "3005": {
+      "description": "Tel de afstand tussen het eerste en derde getal op bij het tweede.",
+      "displayName": "Verbinding op afstand",
+      "hint": "De bovenste vogel krijgt het eerste en derde getal. Bel het grootste eerst door. Tel dat er beneden bij op en trek het kleinste er daarna van af."
+    },
+    "3006": {
+      "description": "Tel de getallen per duo op. Tel beide uitkomsten bij elkaar op en tel de hoogste nog een keer mee.",
+      "displayName": "Met z’n vieren",
+      "hint": "Laat de buren eerst met elkaar bellen. Stuur de bovenste som naar beneden, sorteer beide sommen en kopieer de grootste voordat je alles optelt."
     }
   },
   "menu": {
     "about": "Over Stacky Bird",
     "ageNote": "Voor kinderen en iedereen die van puzzelen houdt. Al spelend leer je programmeren.",
+    "airTraffic": "Luchtverkeer",
     "aurora": "Poollicht",
     "autoLanguage": "Automatisch",
     "berry": "Bes",
