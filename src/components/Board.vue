@@ -1538,16 +1538,23 @@ const step = async () => {
         maxBirdConcurrency.value = birds.value.length
     }
     const arrivals: Promise<void>[] = []
-    // New birds join on the next cycle. Removing one cannot skip its sibling.
+    const context = {
+        input: input.value,
+        speed: speed.value,
+        finish,
+        dieBird,
+        spawnBird,
+        allTiles: allTiles.value,
+        selectedTestCase: selectedTestCase.value,
+        birds: birds.value,
+        removeBird,
+    }
+    const tileAt = (bird: Bird) =>
+        context.allTiles.find((tile) => tile.x === bird.x && tile.y === bird.y)
+    // New birds join on the next cycle.
     for (const bird of [...birds.value]) {
         if (disposed || stopping || !birds.value.includes(bird)) return
-        let instruction: Tile | null = null
-        for (const tile of allTiles.value) {
-            if (bird.x !== null && bird.y !== null && tile.x === bird.x && tile.y === bird.y) {
-                instruction = tile
-                break
-            }
-        }
+        const instruction = tileAt(bird)
         let shouldMove: string | void = undefined
         // If this is the first step (just spawned), don't execute instruction on start tile
         const isFirstStep =
@@ -1563,21 +1570,7 @@ const step = async () => {
         }
 
         if (!isFirstStep && instruction && instruction.execute) {
-            shouldMove = await instruction.execute(
-                bird,
-                {
-                    input: input.value,
-                    speed: speed.value,
-                    finish,
-                    dieBird,
-                    spawnBird,
-                    allTiles: allTiles.value,
-                    selectedTestCase: selectedTestCase.value,
-                    birds: birds.value,
-                    removeBird,
-                },
-                instruction,
-            )
+            shouldMove = await instruction.execute(bird, context, instruction)
         }
         if (disposed || stopping || showLevelCompletedModal.value || !birds.value.length) return
         if (!birds.value.includes(bird)) continue
@@ -1634,6 +1627,18 @@ const step = async () => {
                 return
             }
         }
+    }
+
+    // Resolve flags after everyone has moved and survived this turn. FINI
+    // removes early arrivals, so iterate a snapshot even for simultaneous landings.
+    for (const bird of [...birds.value]) {
+        const flag = tileAt(bird)
+        if (flag?.name !== 'FINI' || !flag.execute) continue
+        // The last FINI still costs one instruction cycle for scoring, but
+        // needs no extra Step, breakpoint or turn for the monsters.
+        if (birds.value.length === 1) cyclesCount.value++
+        activate(birdCell(bird))
+        await flag.execute(bird, context, flag)
     }
 }
 

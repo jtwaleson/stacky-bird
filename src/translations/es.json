@@ -25,7 +25,7 @@
       "chanceTitle": "¿Hacia dónde?",
       "combine": "PLUS quita los dos números de arriba y pone su suma en la pila. ¿Qué quedará?",
       "deliver": "¡La pila coincide con el resultado esperado! Pasa por READ en el tablero y lleva el número hasta la bandera. Tu ruta debe funcionar en todas las pruebas.",
-      "flight": "¡Conoce a tu pájaro! Vuela hacia la derecha y sigue las instrucciones que pisa. Pulsa Paso para avanzar una casilla. Al llegar a la bandera verde, pulsa Paso para aterrizar.",
+      "flight": "¡Conoce a tu pájaro! Vuela hacia la derecha y sigue las instrucciones que pisa. Pulsa Paso para avanzar una casilla. Llega a la bandera verde para terminar.",
       "ghost": "La flecha indica el primer movimiento del fantasma. Se mueve después de ti. Usa Paso para ver cuándo puedes cruzar sin peligro.",
       "ghostTitle": "Cuidado con el fantasma",
       "jump": "Coloca JMP1 justo antes de un muro. Tu pájaro salta una casilla, aterriza en la siguiente y sigue en la misma dirección.",
@@ -170,7 +170,7 @@
     "0001": {
       "description": "Vuela hasta la bandera verde.",
       "displayName": "Y así comienza",
-      "hint": "Pulsa Paso para avanzar. Pulsa una vez más sobre la bandera para aterrizar."
+      "hint": "Pulsa Paso cuatro veces para llegar a la bandera verde."
     },
     "0002": {
       "description": "Coloca una flecha hacia abajo para llegar a la bandera.",

@@ -50,7 +50,7 @@ Run `npm test` for the puzzle, score and drag checks. Run `npm run build` for ty
 Playing and debugging
 ----
 
-- Choose Start or Continue, or pick a puzzle on the flight map. The first flight needs no blocks.
+- Choose Start or Continue, or pick a puzzle on the flight map. The first flight needs no blocks. The last bird to land on FINI ends the run automatically.
 - Pick a block and tap multiple cells, or drag a block onto the board. Drag a placed block to move it. Hold Ctrl or Command to copy it. Tap a placed block with the eraser to remove it.
 - Tap an empty cell with no block selected to search by code or description. Use the arrow keys and Enter to choose. Escape clears a placement tool.
 - Use Step or Space for your first two flights. Completing 0002 unlocks Play on all levels. Then use Space to play or pause, `]` to step and `[` to step back. Press B on a highlighted square to toggle a breakpoint. History keeps the last 256 cycles. Choose a row to rewind to the state before that cycle.
@@ -59,7 +59,7 @@ Playing and debugging
 Scores and unlocks
 ----
 
-Finishing earns one star. Meeting the placed-block limit earns another. Meeting both the cycle and peak bird limits earns the third. Only player-placed blocks count, including unused ones. Cycles cover all test cases. The map keeps the most stars earned in any one run per level. Open **My birds** on the home screen to choose a color.
+Finishing earns one star. Meeting the placed-block limit earns another. Meeting both the cycle and peak bird limits earns the third. Only player-placed blocks count, including unused ones. Cycles cover all test cases and include the final FINI instruction in each case. The map keeps the most stars earned in any one run per level. Open **My birds** on the home screen to choose a color.
 
 Each level starts with an author benchmark in `bestStats`. Optional `targets` specify the instructions required for other routes. The game checks those requirements against the blocks unlocked at launch. A faster route can trade more blocks for fewer cycles. Three stars require a single run to meet all limits of one eligible target.
 

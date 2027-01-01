@@ -25,7 +25,7 @@
       "chanceTitle": "Which way next?",
       "combine": "PLUS takes the top two numbers off the stack and puts their sum back. What will be left?",
       "deliver": "Now the stack matches the expected result! On the board, fly over READ and take the number to the flag. Your route must work for every test.",
-      "flight": "Meet your bird! It flies right and follows the instructions it lands on. Press Step to move one square at a time. Reach the green flag, then press Step to land.",
+      "flight": "Meet your bird! It flies right and follows the instructions it lands on. Press Step to move one square at a time. Reach the green flag to finish.",
       "ghost": "The arrow shows the ghost’s first move. It moves after you do. Use Step to find a safe moment to cross.",
       "ghostTitle": "Watch the ghost",
       "jump": "Place JMP1 just before a wall. Your bird skips the next square and lands one square beyond it, still facing the same way.",
@@ -170,7 +170,7 @@
     "0001": {
       "description": "Fly to the green flag.",
       "displayName": "And So It Begins",
-      "hint": "Press Step to move. Press it once more on the flag to finish."
+      "hint": "Press Step four times to reach the green flag."
     },
     "0002": {
       "description": "Add a down arrow to turn toward the flag.",

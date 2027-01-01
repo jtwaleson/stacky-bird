@@ -275,6 +275,7 @@ async function checkRoute(level, placements, goal, demo) {
             assert.ok(++cycles <= goal.cycles, 'Route exceeded its cycle target')
             for (const bird of [...birds]) {
                 const tile = tiles.find((t) => bird.x === t.x && bird.y === t.y)
+                assert.notEqual(tile?.name, 'FINI', 'A bird should already have landed')
                 if (demo && tile?.name === demo) {
                     demonstrated = true
                     // These examples intentionally loop, crash, play sound or pick a random exit.
@@ -295,6 +296,13 @@ async function checkRoute(level, placements, goal, demo) {
                         bird.y >= 1 &&
                         bird.y <= (level.rows ?? 7),
                 )
+            }
+            for (const bird of [...birds]) {
+                if (!tiles.some((t) => t.name === 'FINI' && t.x === bird.x && t.y === bird.y))
+                    continue
+                if (demo === 'FINI') demonstrated = true
+                if (birds.length === 1) cycles++
+                await ops.FINI.execute(bird, board)
             }
         }
         if (demo) assert.ok(demonstrated, 'Reached the flag without showing ' + demo)
