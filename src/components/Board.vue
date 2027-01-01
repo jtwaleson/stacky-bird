@@ -410,6 +410,7 @@
                         >
                             <img src="/ghost.svg" alt="" />
                             <i
+                                v-if="!creep.hasMoved"
                                 class="heading"
                                 :class="'bi-arrow-' + creep.direction"
                                 aria-hidden="true"
@@ -586,6 +587,7 @@ interface Tile {
 }
 
 interface Creep {
+    hasMoved?: boolean
     x: number
     y: number
     direction: Direction
@@ -1623,6 +1625,7 @@ const step = async () => {
             } else {
                 creep.x = newX
                 creep.y = newY
+                creep.hasMoved = true
             }
         }
         for (const bird of birds.value) {
@@ -2496,9 +2499,6 @@ onBeforeUnmount(() => {
 }
 .right .heading {
     left: 85%;
-}
-.running .heading {
-    scale: 0.8;
 }
 .creep img,
 .thebird img {

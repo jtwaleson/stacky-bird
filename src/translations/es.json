@@ -26,7 +26,7 @@
       "combine": "PLUS quita los dos números de arriba y pone su suma en la pila. ¿Qué quedará?",
       "deliver": "¡La pila coincide con el resultado esperado! Pasa por READ en el tablero y lleva el número hasta la bandera. Tu ruta debe funcionar en todas las pruebas.",
       "flight": "¡Conoce a tu pájaro! Vuela hacia la derecha y sigue las instrucciones que pisa. Pulsa Paso para avanzar una casilla. Al llegar a la bandera verde, pulsa Paso para aterrizar.",
-      "ghost": "La flecha indica hacia dónde va el fantasma. Se mueve después de ti. Usa Paso para calcular cuándo cruzar sin tocarlo.",
+      "ghost": "La flecha indica el primer movimiento del fantasma. Se mueve después de ti. Usa Paso para ver cuándo puedes cruzar sin peligro.",
       "ghostTitle": "Cuidado con el fantasma",
       "jump": "Coloca JMP1 justo antes de un muro. Tu pájaro salta una casilla, aterriza en la siguiente y sigue en la misma dirección.",
       "jumpTitle": "Salta el muro",

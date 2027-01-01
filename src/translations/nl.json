@@ -26,7 +26,7 @@
       "combine": "PLUS haalt de bovenste twee getallen van de stapel en legt hun som terug. Wat blijft er over?",
       "deliver": "De stapel klopt met het verwachte resultaat! Vlieg op het bord over READ en breng het getal naar de vlag. Je route moet voor elke test werken.",
       "flight": "Dit is je vogel! Hij vliegt naar rechts en volgt de instructies waarop hij landt. Druk op Stap om één vakje te vliegen. Druk bij de groene vlag nog één keer op Stap om te landen.",
-      "ghost": "De pijl wijst waar het spook heen gaat. Het beweegt na jouw zet. Gebruik Stap om te zien wanneer je veilig kunt oversteken.",
+      "ghost": "De pijl toont de eerste zet van het spook. Het beweegt na jouw zet. Gebruik Stap om te zien wanneer je veilig kunt oversteken.",
       "ghostTitle": "Pas op voor het spook",
       "jump": "Zet JMP1 vlak voor een muur. Je vogel slaat één vakje over, landt op het vakje erna en vliegt in dezelfde richting verder.",
       "jumpTitle": "Over de muur",
