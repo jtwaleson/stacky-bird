@@ -112,13 +112,17 @@ def find_translation_keys_in_file(file_path: Path) -> Set[str]:
         template_regions.append((match.start(), match.end()))
 
     # Now find string literals, but skip if they're inside template regions
-    pattern5 = r'["\']((?:errors|board|menu|instructions|common|levels|wiki)\.[^"\']+)["\']'
+    pattern5 = r'["\']((?:errors|board|menu|instructions|common|levels|wiki|story)\.[^"\']+)["\']'
     for match in re.finditer(pattern5, content):
         start, end = match.span(1)  # Get the key part, not the quotes
         # Check if this match is inside a template literal region
         in_template = any(region[0] <= start < region[1] for region in template_regions)
         if not in_template:
             keys.add(match.group(1))
+
+    # Dialogue is selected by chick name or guard level in template literals.
+    for prefix in re.findall(r'`(story\.(?:guard|chase|thanks|trapped)\.)\$\{[^}]+\}`', content):
+        wildcard_patterns.add(prefix + '*')
 
     # Pattern 6: Error messages passed to dieBird or similar functions
     # Look for: dieBird('errors.xxx', ...) or await board.dieBird('errors.xxx', ...)

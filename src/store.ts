@@ -1,4 +1,4 @@
-import { flightOrder } from './progression'
+import { flightOrder, rescues } from './progression'
 import { inventoryKey, personalBests, type LevelStats, type Target } from './scoring'
 export type { LevelStats } from './scoring'
 import { defineStore } from 'pinia'
@@ -74,6 +74,9 @@ export const useStore = defineStore('main', {
                 }
             }
             return result
+        },
+        rescued(state) {
+            return rescues.filter(({ level }) => state.levels[level]?.completed)
         },
         totalStars(): number {
             return this.completedLevels.reduce(

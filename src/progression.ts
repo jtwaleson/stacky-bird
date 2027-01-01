@@ -30,3 +30,19 @@ export const chapters = [
 ]
 
 export const flightOrder = chapters.flatMap((chapter) => chapter.levels)
+
+// Each chick belongs to one puzzle, independent of stars and cosmetic unlocks.
+// The phone puzzle has two flags. Its captive is on the receiving side.
+export const rescues = [
+    { level: '0003', chick: 'mint' },
+    { level: '0011', chick: 'sky' },
+    { level: '1004', chick: 'berry' },
+    { level: '0012', chick: 'violet', flagRow: 5 },
+    { level: '2017', chick: 'sunset' },
+] as const
+
+export type Rescue = (typeof rescues)[number]
+
+export function rescueAt(level?: string) {
+    return rescues.find((rescue) => rescue.level === level)
+}

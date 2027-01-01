@@ -445,6 +445,46 @@
     "viewWiki": "Blokkenboek",
     "violet": "Viooltje"
   },
+  "story": {
+    "again": "Hebbes! Wil je een voorsprong?",
+    "all": "Iedereen is thuis!",
+    "caught": "Tik! Jij bent ’m.",
+    "chase": {
+      "1001": "Hé! Terug jij!",
+      "1002": "Snel! Waar is hij gebleven?",
+      "1003": "Je gooit onze hele rij in de war!",
+      "1004": "Dicht dat gat! Schiet op!"
+    },
+    "count": "Kuikens thuis",
+    "escaped": "En hij leek nog wel zo’n lief vogeltje…",
+    "find": "Red {name} · {level}",
+    "ghost": "Spook",
+    "guard": {
+      "1001": "Ga je rechtdoor? Ik ook.",
+      "1002": "Jij kunt springen. Ik heb een maatje mee.",
+      "1003": "Niemand komt langs de nachtploeg.",
+      "1004": "Wij houden de hele lucht in de gaten!"
+    },
+    "intro": "Terwijl jij takjes zocht, namen spoken je vijf kuikens mee. Zie je een bel bij een vlag? Vlieg erheen om het kuiken te bevrijden!",
+    "mission": "Vijf kuikens zijn weg. Programmeer je vogel en haal ze naar huis!",
+    "reunion": "Alle vijf de kuikens zijn terug in het nest. Hallo, wereld!",
+    "safe": "{name} is thuis · {level}",
+    "saved": "Je hebt {name} gered!",
+    "thanks": {
+      "berry": "Ha! Ze dachten dat je er nooit langs zou komen.",
+      "mint": "Je bent er weer! Ik heb je takje bewaard.",
+      "sky": "Ik hoorde de deur helemaal hier klikken!",
+      "sunset": "Twee knuffels voor jou. En nog eens twee!",
+      "violet": "Wat fijn om je stem weer te horen!"
+    },
+    "trapped": {
+      "berry": "Ssst! Ze bewaken mijn vlag.",
+      "mint": "Pap! Hier beneden! Ik zit vast in een bel!",
+      "sky": "Ik zit achter de deur. Hoor je me?",
+      "sunset": "Ik riep om hulp. De echo riep twee keer terug!",
+      "violet": "Pap? Ik ben het! Ik zit bij de onderste vlag."
+    }
+  },
   "wiki": {
     "advanced": "Extra uitdaging",
     "allBlocks": "Alle blokken",

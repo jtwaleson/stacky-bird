@@ -23,6 +23,23 @@
                     <i class="bi-x-lg" />
                 </button>
             </header>
+            <div v-if="last && introduction" class="prologue">
+                <div class="abduction" aria-hidden="true">
+                    <div
+                        v-for="(chick, i) in rescues"
+                        :key="chick.level"
+                        :style="{ animationDelay: i * -0.3 + 's' }"
+                    >
+                        <img src="/ghost.svg" alt="" />
+                        <ChickBubble :rescue="chick" />
+                    </div>
+                </div>
+                {{ $t('story.intro') }}
+            </div>
+            <div v-else-if="last && captive" class="plea">
+                <ChickBubble :rescue="captive" />
+                <span>{{ $t(`story.trapped.${captive.chick}`) }}</span>
+            </div>
             <div class="examples" aria-hidden="true">
                 <span v-if="lesson.icon" class="control"
                     ><i :class="lesson.icon" /> {{ $t(lesson.label ?? lesson.title) }}</span
@@ -61,12 +78,14 @@
 import { computed, ref } from 'vue'
 import { VueFinalModal } from 'vue-final-modal'
 import { useStore } from '../store'
+import { rescues, type Rescue } from '../progression'
+import ChickBubble from './ChickBubble.vue'
 import type { Lesson } from '../lessons'
 import StackDemo from './StackDemo.vue'
 import Instruction from './Instruction.vue'
 
 const open = defineModel<boolean>({ required: true })
-const props = defineProps<{ pages: Lesson[] }>()
+const props = defineProps<{ pages: Lesson[]; introduction?: boolean; captive?: Rescue }>()
 const store = useStore()
 const dismiss = ref<HTMLButtonElement>()
 const index = ref(0)
@@ -78,6 +97,45 @@ function advance() {
 }
 </script>
 <style scoped>
+.prologue,
+.plea {
+    margin: 0 auto 16px;
+    font-weight: 800;
+    line-height: 1.35;
+    color: #512682;
+}
+.abduction,
+.plea {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+.abduction {
+    margin: 8px auto 16px;
+}
+.abduction div {
+    display: grid;
+    justify-items: center;
+    animation: drift 1.5s ease-in-out infinite alternate;
+}
+.abduction img {
+    width: 37px;
+    margin-bottom: -5px;
+}
+.plea {
+    text-align: left;
+}
+.plea span:last-child {
+    background: #fff;
+    border-radius: 14px;
+    padding: 8px 12px;
+}
+@keyframes drift {
+    to {
+        translate: 0 -7px;
+    }
+}
 .lesson {
     width: min(406px, 100vw - 32px);
     max-height: 90dvh;

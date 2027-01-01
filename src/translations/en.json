@@ -445,6 +445,46 @@
     "viewWiki": "Block book",
     "violet": "Violet"
   },
+  "story": {
+    "again": "Got you! Want a head start?",
+    "all": "Everyone’s home!",
+    "caught": "Tag! You’re it.",
+    "chase": {
+      "1001": "Hey! Get back here!",
+      "1002": "Quick! Which way did he go?",
+      "1003": "You’re messing up our formation!",
+      "1004": "Close the gap! Close the gap!"
+    },
+    "count": "Chicks home",
+    "escaped": "So much for Mister Nice Bird!",
+    "find": "Rescue {name} · {level}",
+    "ghost": "Ghost",
+    "guard": {
+      "1001": "Going straight ahead? So am I.",
+      "1002": "You brought a jump. I brought a friend.",
+      "1003": "Nobody gets past the night shift.",
+      "1004": "We’ve got this whole sky covered!"
+    },
+    "intro": "While you gathered twigs, ghosts took your five chicks. Fly to a flag with a bubble to free the chick inside!",
+    "mission": "Five chicks are missing. Program your bird to bring them home!",
+    "reunion": "All five chicks are back in the nest. Hello, world!",
+    "safe": "{name} is home · {level}",
+    "saved": "You saved {name}!",
+    "thanks": {
+      "berry": "Ha! They thought you couldn’t get past.",
+      "mint": "You came back! I kept your twig safe.",
+      "sky": "I heard that click all the way from here!",
+      "sunset": "Two hugs for you. And two more!",
+      "violet": "That was the best call ever."
+    },
+    "trapped": {
+      "berry": "Shh! They’re guarding my flag.",
+      "mint": "Dad! Down here! I’m stuck in this bubble!",
+      "sky": "I’m behind the door. Can you hear me?",
+      "sunset": "I called for help. My echo called twice!",
+      "violet": "Dad? It’s me! I’m by the lower flag."
+    }
+  },
   "wiki": {
     "advanced": "Advanced",
     "allBlocks": "All Blocks",

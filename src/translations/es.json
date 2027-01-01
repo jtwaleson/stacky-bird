@@ -445,6 +445,46 @@
     "viewWiki": "Guía de bloques",
     "violet": "Violeta"
   },
+  "story": {
+    "again": "¡Te atrapé! ¿Te doy ventaja?",
+    "all": "¡Todos en casa!",
+    "caught": "¡Te pillé! Ahora te toca a ti.",
+    "chase": {
+      "1001": "¡Eh! ¡Vuelve aquí!",
+      "1002": "¡Rápido! ¿Por dónde se fue?",
+      "1003": "¡Nos estás rompiendo la formación!",
+      "1004": "¡Cerrad el paso! ¡Rápido!"
+    },
+    "count": "En el nido",
+    "escaped": "¡Y parecía tan buen pajarito!",
+    "find": "Rescata a {name} · {level}",
+    "ghost": "Fantasma",
+    "guard": {
+      "1001": "¿Vas todo recto? Yo también.",
+      "1002": "Tú sabes saltar. Yo traje a un amigo.",
+      "1003": "Nadie pasa durante el turno de noche.",
+      "1004": "¡Vigilamos todo el cielo!"
+    },
+    "intro": "Mientras recogías ramitas, los fantasmas se llevaron a tus cinco polluelos. ¡Vuela hasta las banderas con burbuja para liberarlos!",
+    "mission": "Han desaparecido cinco polluelos. ¡Programa a tu pájaro para traerlos a casa!",
+    "reunion": "Los cinco polluelos han vuelto al nido. ¡Hola, mundo!",
+    "safe": "{name} está en casa · {level}",
+    "saved": "¡Salvaste a {name}!",
+    "thanks": {
+      "berry": "¡Ja! Creían que no ibas a pasar.",
+      "mint": "¡Volviste! Te guardé la ramita.",
+      "sky": "¡Oí el clic de la puerta desde aquí!",
+      "sunset": "Dos abrazos para ti. ¡Y otros dos!",
+      "violet": "¡Qué alegría volver a oír tu voz!"
+    },
+    "trapped": {
+      "berry": "¡Chist! Están vigilando mi bandera.",
+      "mint": "¡Papá! ¡Aquí abajo! ¡No puedo salir de la burbuja!",
+      "sky": "Estoy detrás de la puerta. ¿Me oyes?",
+      "sunset": "Pedí ayuda. ¡El eco me contestó dos veces!",
+      "violet": "¿Papá? ¡Soy yo! Estoy junto a la bandera de abajo."
+    }
+  },
   "wiki": {
     "advanced": "Avanzado",
     "allBlocks": "Todos los Bloques",

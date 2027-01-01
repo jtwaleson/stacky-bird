@@ -2,6 +2,24 @@
     <section id="levels-section" :aria-label="$t('menu.levels')">
         <div class="map-header">
             <h2><i class="bi-map-fill" /> {{ $t('menu.levels') }}</h2>
+            <div class="family">
+                <strong
+                    >{{
+                        $t(store.rescued.length === rescues.length ? 'story.all' : 'story.count')
+                    }}
+                    · {{ store.rescued.length }}/{{ rescues.length }}</strong
+                >
+                <button
+                    v-for="rescue in rescues"
+                    :key="rescue.level"
+                    :aria-label="rescueLabel(rescue)"
+                    :title="rescueLabel(rescue)"
+                    :aria-pressed="selected === rescue.level"
+                    @click="locate(rescue.level)"
+                >
+                    <ChickBubble :rescue="rescue" :free="store.levels[rescue.level]?.completed" />
+                </button>
+            </div>
             <div class="chapter-nav">
                 <button :disabled="page === 0" @click="page--" :aria-label="$t('menu.previous')">
                     <i class="bi-chevron-left" />
@@ -98,6 +116,7 @@
                 :aria-pressed="selected === pin.id"
                 @click="choose(pin.id, pin.open)"
             >
+                <ChickBubble v-if="pin.rescue && !pin.done" :rescue="pin.rescue" class="captive" />
                 <span class="coin"
                     ><i v-if="!pin.open" class="bi-lock-fill" /><template v-else>{{
                         Number(pin.id)
@@ -118,6 +137,9 @@
         <div class="caption" aria-live="polite">
             <div>
                 <b>{{ selected }} · {{ $t(`levels.${selected}.displayName`) }}</b>
+                <div v-if="selectedChick" class="location">
+                    <i class="bi-heart-fill" /> {{ rescueLabel(selectedChick) }}
+                </div>
                 <div v-if="canPlay">{{ $t(`levels.${selected}.description`) }}</div>
                 <div v-else>{{ $t('menu.requires') }} {{ prerequisites.join(' / ') }}</div>
             </div>
@@ -140,12 +162,14 @@
     </section>
 </template>
 <script setup lang="ts">
-import { chapters } from '../progression'
-import { ref, computed, watch } from 'vue'
+import ChickBubble from './ChickBubble.vue'
+import { chapters, rescues, rescueAt, type Rescue } from '../progression'
+import { ref, computed, watch, getCurrentInstance } from 'vue'
 import { useRouter } from 'vue-router'
 import { useStore } from '../store'
 const props = defineProps<{ next: string }>()
 const store = useStore()
+const app = getCurrentInstance()!.proxy!
 const router = useRouter()
 const trees = [
     [22, 182, 1.3],
@@ -168,6 +192,17 @@ const page = ref(
 )
 const chapter = computed(() => chapters[page.value]!)
 const selected = ref(props.next)
+const selectedChick = computed(() => rescueAt(selected.value))
+function rescueLabel(rescue: Rescue) {
+    return app.$tr(store.levels[rescue.level]?.completed ? 'story.safe' : 'story.find', {
+        name: app.$t(`menu.${rescue.chick}`),
+        level: rescue.level,
+    })
+}
+function locate(id: string) {
+    page.value = chapters.findIndex((c) => c.levels.includes(id))
+    selected.value = id
+}
 const pins = computed(() =>
     chapter.value.levels.map((id, i, levels) => {
         const done = !!store.levels[id]?.completed
@@ -175,6 +210,7 @@ const pins = computed(() =>
         const gap = Math.min(172, 860 / (levels.length - 1))
         return {
             id,
+            rescue: rescueAt(id),
             done,
             open,
             x: 540 + gap * (i - (levels.length - 1) / 2),
@@ -227,15 +263,71 @@ function choose(id: string, open: boolean) {
     selected.value = id
     if (open) start(id)
 }
-watch(page, () => {
-    selected.value = (pins.value.find((p) => p.open && !p.done) ?? pins.value[0]!).id
-})
+watch(
+    page,
+    () => {
+        selected.value = (pins.value.find((p) => p.open && !p.done) ?? pins.value[0]!).id
+    },
+    { flush: 'sync' },
+)
 </script>
 <style scoped>
 #levels-section {
     margin: 0 auto;
     width: min(1080px, 100%);
     position: relative;
+}
+.family {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    color: #315376;
+    font: 550 16px var(--display);
+}
+.family strong {
+    margin-right: 8px;
+}
+.family button {
+    display: grid;
+    place-items: center;
+    background: none;
+    padding: 1px;
+    min-height: 44px;
+}
+.family button:hover,
+.family button[aria-pressed='true'] {
+    transform: translateY(-4px);
+}
+.pin .captive {
+    position: absolute;
+    width: 55%;
+    top: -15%;
+    left: -18%;
+    z-index: 1;
+    animation: bob 1.4s ease-in-out infinite alternate;
+}
+.location {
+    color: #6639a1;
+    font-weight: 800;
+}
+.location i {
+    color: #e84062;
+}
+@media (max-width: 930px) {
+    .family {
+        order: 1;
+        width: 100%;
+        justify-content: center;
+    }
+}
+@media (max-width: 440px) {
+    .family {
+        font-size: 14px;
+        gap: 0;
+    }
+    .family .chick {
+        width: clamp(31px, 9vw, 40px);
+    }
 }
 .map-header,
 .caption,

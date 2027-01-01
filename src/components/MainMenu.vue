@@ -40,7 +40,17 @@
         <header>
             <div class="wordmark">
                 <h1 :aria-label="$t('menu.title')">Stacky <span>Bird</span></h1>
-                <p>{{ $t('menu.subtitle') }}</p>
+                <p>
+                    {{
+                        $t(
+                            store.rescued.length === rescues.length
+                                ? 'story.reunion'
+                                : store.rescued.length
+                                  ? 'menu.subtitle'
+                                  : 'story.mission',
+                        )
+                    }}
+                </p>
                 <div class="cta">
                     <button class="action" @click="$router.push('/level/' + nextLevel)">
                         <i class="bi-play-fill" />
@@ -73,7 +83,11 @@
                             id="star"
                             d="M92 25L101 41L120 44L106 58L110 77L92 68L75 77L78 58L65 44L84 41Z"
                         />
-                        <use href="#star" transform="translate(405 25) rotate(14) scale(.8)" />
+                        <use
+                            v-if="store.rescued.length < rescues.length"
+                            href="#star"
+                            transform="translate(405 25) rotate(14) scale(.8)"
+                        />
                         <use href="#star" transform="translate(90 256) rotate(-12) scale(.69)" />
                     </g>
                     <path
@@ -82,6 +96,18 @@
                     />
                 </svg>
                 <img :src="plumage.src" alt="" />
+                <ChickBubble
+                    v-for="(chick, i) in store.rescued"
+                    :key="chick.level"
+                    :rescue="chick"
+                    free
+                    class="follower"
+                    :style="{
+                        left: formation[i]![0] + '%',
+                        top: formation[i]![1] + '%',
+                        animationDelay: i * -0.65 + 's',
+                    }"
+                />
             </div>
         </header>
         <FlightMap :next="nextLevel" />
@@ -159,6 +185,8 @@ import ConfirmDialog from './ConfirmDialog.vue'
 import InstructionList from './InstructionList.vue'
 import SkyScene from './SkyScene.vue'
 import BirdCollection from './BirdCollection.vue'
+import ChickBubble from './ChickBubble.vue'
+import { rescues } from '../progression'
 import FlightMap from './FlightMap.vue'
 import { muted, toggleSound } from '../sounds'
 
@@ -169,6 +197,13 @@ const instance = getCurrentInstance()
 const showDemoVideoModal = ref(false)
 const demoVideoEl = ref<HTMLVideoElement | null>(null)
 
+const formation = [
+    [14, 33],
+    [67, 67],
+    [0, 57],
+    [36, 1],
+    [83, 21],
+]
 const nextLevel = computed(() => store.playableOrder[0] ?? '0001')
 const collection = ref(false)
 const hiddenInstructionCount = computed(() => {
@@ -352,6 +387,7 @@ h1 span {
     color: #ffcf32;
 }
 .wordmark p {
+    text-wrap: balance;
     font-size: clamp(17px, 1.7vw, 21px);
     line-height: 1.35;
     font-weight: 800;
@@ -394,13 +430,18 @@ h1 span {
     width: 100%;
     height: 100%;
 }
-.flight img {
+.flight > img {
     position: absolute;
     width: 62%;
     left: 28%;
     top: 10%;
     animation: float 3s ease-in-out infinite alternate;
     filter: drop-shadow(0 10px 0 #1777a821);
+}
+.flight .follower {
+    position: absolute;
+    width: 17%;
+    animation: float 2.3s ease-in-out infinite alternate;
 }
 @keyframes float {
     from {

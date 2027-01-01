@@ -510,3 +510,45 @@ test('Speed lessons get their own page, survive map detours and stay on the intr
     }
     assert.equal(guideFor('0009', [], levels['0008']).length, 1)
 })
+
+test('Five rescue flags and the ghost patrols have dialogue in every language', async () => {
+    const { rescues, rescueAt } = await import('../src/progression.ts')
+    assert.equal(new Set(rescues.map((r) => r.chick)).size, 5)
+    assert.equal(new Set(rescues.map((r) => r.level)).size, 5)
+    for (const { level, chick, flagRow } of rescues) {
+        const flags = levels[level].levelTiles.filter(
+            (tile) => tile.description === ops.FINI.description && (!flagRow || tile.y === flagRow),
+        )
+        assert.equal(flags.length, 1, level)
+        assert.equal(rescueAt(level).chick, chick)
+        for (const lang of languages) {
+            assert.ok(lang.menu[chick] && lang.story.trapped[chick] && lang.story.thanks[chick])
+        }
+    }
+    for (const [id, level] of Object.entries(levels)) {
+        if (level.creeps?.length)
+            for (const lang of languages)
+                assert.ok(lang.story.guard[id] && lang.story.chase[id], id)
+    }
+})
+
+test('Existing saves, branching routes, retries and resets keep the right chicks', async () => {
+    const { useStore } = await import('../src/store.ts')
+    saved.clear()
+    saved.set('completedLevels', JSON.stringify(['0001', '0012', '1004']))
+    setActivePinia(createPinia())
+    const store = useStore()
+    for (const [name, level] of Object.entries(levels)) store.registerLevel({ ...level, name })
+    assert.deepEqual(
+        store.rescued.map((r) => r.chick),
+        ['berry', 'violet'],
+    )
+    for (const levelName of ['0012', '2017', '0011', '0003', '0003']) {
+        store.completeLevel({ levelName, isCompleted: true })
+    }
+    assert.equal(store.rescued.length, 5)
+    for (const { name } of store.completedLevels)
+        store.completeLevel({ levelName: name, isCompleted: false })
+    assert.equal(store.rescued.length, 0)
+    saved.clear()
+})

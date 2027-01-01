@@ -22,13 +22,33 @@
             </div>
             <h2 id="outcome">
                 {{
-                    record
-                        ? $t('board.record')
-                        : stars === 3
-                          ? $t('board.perfect')
-                          : $t('board.levelCompleted')
+                    saved
+                        ? reunited
+                            ? $t('story.all')
+                            : $tr('story.saved', { name: $t(`menu.${saved.chick}`) })
+                        : record
+                          ? $t('board.record')
+                          : stars === 3
+                            ? $t('board.perfect')
+                            : $t('board.levelCompleted')
                 }}
             </h2>
+            <div v-if="saved" class="rescue" role="status">
+                <div class="flock">
+                    <ChickBubble
+                        v-for="rescue in rescues"
+                        :key="rescue.level"
+                        :rescue="rescue"
+                        :free="store.levels[rescue.level]?.completed"
+                        :release="saved.level === rescue.level"
+                    />
+                </div>
+                <strong>{{
+                    reunited ? $t('story.reunion') : $t(`story.thanks.${saved.chick}`)
+                }}</strong>
+                <div>{{ $t('story.count') }} · {{ store.rescued.length }}/{{ rescues.length }}</div>
+            </div>
+            <GhostLine v-else-if="escaped" line="story.escaped" />
             <div class="rewards">
                 <button
                     class="color"
@@ -106,10 +126,15 @@
 </template>
 <script setup lang="ts">
 import { computed } from 'vue'
+import ChickBubble from './ChickBubble.vue'
+import GhostLine from './GhostLine.vue'
+import { rescues, type Rescue } from '../progression'
 import { useStore } from '../store'
 import { inventoryKey, retryGoal, type LevelStats } from '../scoring'
 import { birds, usePlumage } from '../plumage'
 const props = defineProps<{
+    saved?: Rescue
+    escaped: boolean
     beforeStars: number
     id: string
     inventory: string[]
@@ -121,6 +146,7 @@ const props = defineProps<{
 }>()
 defineEmits(['map', 'retry', 'next'])
 const store = useStore()
+const reunited = computed(() => store.rescued.length === rescues.length)
 const { current, equip } = usePlumage()
 const prize = computed(() =>
     birds.find((b) => b.cost > props.beforeStars && b.cost <= store.totalStars),
@@ -148,6 +174,36 @@ const labels = {
 }
 </script>
 <style scoped>
+.rescue {
+    border-radius: 20px;
+    background: linear-gradient(180deg, #ddf5ff, #f0ffeb);
+    padding: 14px 8px 10px;
+    font-weight: 700;
+    line-height: 1.35;
+    margin-bottom: 12px;
+}
+.rescue strong {
+    display: block;
+    font-size: 17px;
+    margin-bottom: 4px;
+}
+.rescue > div:last-child {
+    color: #146952;
+    font-size: 14px;
+}
+.flock {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    margin: 6px 0 12px;
+}
+.flock .chick {
+    width: min(16%, 50px);
+}
+.flock .release {
+    width: min(22%, 68px);
+}
 .result {
     position: relative;
     width: min(450px, 100vw - 32px);

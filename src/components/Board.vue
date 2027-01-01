@@ -1,5 +1,11 @@
 <template>
-    <FlightLesson v-if="guide.length" v-model="showLesson" :pages="guide" />
+    <FlightLesson
+        v-if="guide.length"
+        v-model="showLesson"
+        :pages="guide"
+        :introduction="name === '0001' && !store.completedLevels.length"
+        :captive="captive"
+    />
     <ConfirmDialog
         v-if="!wikiMode"
         v-model="confirmClear"
@@ -24,6 +30,8 @@
             :goals="goals"
             :before-stars="beforeStars"
             :record="record"
+            :saved="savedChick"
+            :escaped="!!creeps.length"
             :next="nextLevel"
             @retry="retry"
             @map="openMap"
@@ -56,7 +64,11 @@
                 <h1>
                     <span>{{ name }}</span> {{ $t(`levels.${name}.displayName`) }}
                 </h1>
-                <p v-if="failure" class="collision" role="status">{{ failure.message }}</p>
+                <p v-if="ghostLine" class="banter">
+                    <GhostLine :line="ghostLine" />
+                    <span v-if="failure" class="caught">{{ failure.message }}</span>
+                </p>
+                <p v-else-if="failure" class="collision" role="status">{{ failure.message }}</p>
                 <p v-else>{{ $t(`levels.${name}.description`) }}</p>
             </div>
             <h1 v-else>{{ $t('board.title') }}</h1>
@@ -381,6 +393,12 @@
                                 @mouseleave="handleMouseLeave"
                             ></div>
                         </template>
+                        <ChickBubble
+                            v-if="captive && rescueFlag"
+                            :rescue="captive"
+                            class="flag-chick"
+                            :style="{ gridColumn: rescueFlag.x, gridRow: rescueFlag.y }"
+                        />
                         <template v-if="birdIsLoaded">
                             <div
                                 v-for="bird in birds"
@@ -558,6 +576,9 @@ import Instruction from './Instruction.vue'
 import SkyScene from './SkyScene.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
 import BlockPicker from './BlockPicker.vue'
+import ChickBubble from './ChickBubble.vue'
+import GhostLine from './GhostLine.vue'
+import { rescueAt, type Rescue } from '../progression'
 import { guideFor } from '../lessons'
 import FlightLesson from './FlightLesson.vue'
 import FlightResult from './FlightResult.vue'
@@ -662,6 +683,17 @@ const emit = defineEmits(['finishLevel', 'birdDied'])
 
 const store = useStore()
 
+const savedChick = ref<Rescue>()
+const captive = computed(() =>
+    props.wikiMode || props.completed ? undefined : rescueAt(props.name),
+)
+const rescueFlag = computed(() => {
+    const target = captive.value
+    if (!target) return
+    return props.levelTiles?.find(
+        (tile) => tile.name === 'FINI' && (!('flagRow' in target) || target.flagRow === tile.y),
+    )
+})
 const selectedTestCase = ref<TestCase | null>(null)
 const speed = ref(100)
 let disposed = false
@@ -740,7 +772,19 @@ function activate(cell: string) {
 const breakpoints = ref(new Set<string>())
 const marking = ref(false)
 const pausedAt = ref('')
-const failure = ref<{ cell: string; message: string; side?: Direction } | null>(null)
+const failure = ref<{ cell: string; message: string; side?: Direction; caught: boolean } | null>(
+    null,
+)
+const catches = ref(0)
+const ghostLine = computed(() => {
+    if (props.wikiMode || !props.creeps.length || !props.name) return
+    if (failure.value) {
+        if (!failure.value.caught) return
+        return catches.value % 2 ? 'story.caught' : 'story.again'
+    }
+    if (cyclesCount.value >= 3) return `story.chase.${props.name}`
+    return `story.guard.${props.name}`
+})
 const historyOpen = ref(false)
 const address = (x: number | null, y: number | null) => x + ',' + y
 const birdCell = (bird: Bird) => address(bird.x, bird.y)
@@ -1389,7 +1433,9 @@ const dieBird = async (
         const $tr = instance?.proxy?.$tr
         const translatedMessage =
             $tr && params ? $tr(message, params) : $tr ? $tr(message) : message
-        failure.value = { cell: birdCell(bird), side, message: translatedMessage }
+        const caught = message === 'errors.ghostCaught'
+        if (caught) catches.value++
+        failure.value = { cell: birdCell(bird), side, message: translatedMessage, caught }
     }
     reset(false, true)
 
@@ -1432,6 +1478,8 @@ const finish = () => {
             restartWiki(1500)
         } else {
             if (props.name) {
+                // Only a full clear releases a chick, never an intermediate test case.
+                savedChick.value = captive.value
                 const previous = store.levelStats[props.name]
                 beforeStars.value = store.totalStars
                 record.value = !!previous && improves(runStats.value, previous)
@@ -1900,6 +1948,31 @@ onBeforeUnmount(() => {
 }
 .mission {
     text-align: center;
+}
+.mission p.banter {
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.caught {
+    color: #963134;
+    font-size: 14px;
+}
+.board .flag-chick {
+    justify-self: end;
+    align-self: start;
+    z-index: 12;
+    width: 58%;
+    translate: 12% -12%;
+    animation: float-chick 1.15s ease-in-out alternate infinite;
+}
+@keyframes float-chick {
+    to {
+        transform: translateY(-8%);
+    }
 }
 .mission h1 {
     font-size: clamp(24px, 2.4vw, 34px);
