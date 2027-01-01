@@ -153,7 +153,7 @@ const chapters = [
         tint: '0deg',
     },
     { title: 'menu.mazes', levels: ['0007', '0008', '0009', '0010', '0101'], tint: '34deg' },
-    { title: 'menu.relay', levels: ['0011', '0012'], tint: '-34deg' },
+    { title: 'menu.relay', levels: ['0011', '0013', '0012'], tint: '-34deg' },
     { title: 'menu.ghosts', levels: ['1001', '1002', '1003', '1004'], tint: '160deg' },
     {
         title: 'menu.numbers',

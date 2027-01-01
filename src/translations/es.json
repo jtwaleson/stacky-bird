@@ -184,6 +184,11 @@
       "displayName": "Llámame",
       "hint": "Los teléfonos se esperan. Sube debajo de cada meta."
     },
+    "0013": {
+      "description": "Guía a cada pájaro hasta su bandera.",
+      "displayName": "Compañeros de vuelo",
+      "hint": "Gira el pájaro de arriba hacia abajo y el de abajo hacia arriba. Pueden llegar en turnos distintos."
+    },
     "0101": {
       "description": "Solo otro Laberinto AldousBroder",
       "displayName": "Laberinto 101",

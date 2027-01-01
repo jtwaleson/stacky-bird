@@ -184,6 +184,11 @@
       "displayName": "Bel me",
       "hint": "De telefoons wachten op elkaar. Ga omhoog onder elke finish."
     },
+    "0013": {
+      "description": "Leid beide vogels naar hun vlag.",
+      "displayName": "Samen vliegen",
+      "hint": "Stuur de bovenste vogel omlaag en de onderste omhoog. Ze hoeven niet tegelijk aan te komen."
+    },
     "0101": {
       "description": "Nog een AldousBroder Doolhof",
       "displayName": "Doolhof 101",

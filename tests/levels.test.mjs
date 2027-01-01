@@ -101,7 +101,7 @@ test('Rotation and validation agree about the top of the stack', async () => {
     }
 })
 
-// Reference programs for deterministic, single-bird puzzles. Each row is
+// Reference programs for deterministic puzzles. Each row is
 // [column, row, instruction]. Run the real operations on every test input.
 const alternatives = {
     '0001': [[[4, 3, 'JMP1']]],
@@ -204,6 +204,14 @@ const starterRoutes = {
         [4, 1, 'READ'],
         [7, 1, 'DOWN'],
     ],
+    '0013': [
+        [4, 1, 'DOWN'],
+        [6, 7, 'UPWD'],
+    ],
+    '0012': [
+        [5, 2, 'UPWD'],
+        [7, 6, 'UPWD'],
+    ],
     2006: viaCenter,
     2007: [
         [2, 1, 'READ'],
@@ -225,7 +233,6 @@ const starterRoutes = {
 }
 async function checkRoute(level, placements, goal) {
     assert.equal(placements.length, goal.blocksUsed)
-    assert.equal(goal.maxConcurrency, 1)
     if (goal.requires)
         assert.deepEqual(new Set(placements.map((p) => p[2])), new Set(goal.requires))
     let cycles = 0
@@ -238,13 +245,18 @@ async function checkRoute(level, placements, goal) {
             assert.ok(!tiles.some((t) => t.x === x && t.y === y))
             tiles.push({ x, y, name })
         }
-        const start = tiles.find((t) => t.name === 'STRT')
-        const bird = { x: start.x, y: start.y, direction: 'right', stack: [], birdClasses: [] }
+        const birds = tiles
+            .filter((t) => t.name === 'STRT')
+            .map(({ x, y }) => ({ x, y, direction: 'right', stack: [], birdClasses: [] }))
+        assert.equal(birds.length, goal.maxConcurrency)
         let finished = false
         const board = {
             speed: 0,
             allTiles: tiles,
-            birds: [bird],
+            birds,
+            removeBird(bird) {
+                birds.splice(birds.indexOf(bird), 1)
+            },
             selectedTestCase: example,
             input: [...(example?.input ?? [])],
             finish() {
@@ -256,16 +268,19 @@ async function checkRoute(level, placements, goal) {
         }
         while (!finished) {
             assert.ok(++cycles <= goal.cycles, 'Route exceeded its cycle target')
-            const tile = tiles.find((t) => bird.x === t.x && bird.y === t.y)
-            const action = tile && (await ops[tile.name].execute(bird, board, tile))
-            if (finished) break
-            const [dx, dy] = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[
-                bird.direction
-            ]
-            const distance = action === 'JUMP' ? 2 : 1
-            bird.x += dx * distance
-            bird.y += dy * distance
-            assert.ok(bird.x >= 1 && bird.x <= 7 && bird.y >= 1 && bird.y <= 7)
+            for (const bird of [...birds]) {
+                const tile = tiles.find((t) => bird.x === t.x && bird.y === t.y)
+                const action = tile && (await ops[tile.name].execute(bird, board, tile))
+                if (finished) break
+                if (action === 'NOMOVE') continue
+                const [dx, dy] = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[
+                    bird.direction
+                ]
+                const distance = action === 'JUMP' ? 2 : 1
+                bird.x += dx * distance
+                bird.y += dy * distance
+                assert.ok(bird.x >= 1 && bird.x <= 7 && bird.y >= 1 && bird.y <= 7)
+            }
         }
     }
     assert.equal(cycles, goal.cycles)
@@ -309,4 +324,15 @@ test('Progress and records survive reload, earlier stars are kept, and Continue 
     assert.equal(second.playableOrder[0], '0010')
     second.completeLevel({ levelName: '0010', isCompleted: true })
     assert.equal(second.playableOrder[0], '0009')
+    for (const id of ['0011', '0009', '2001', '2002', '2003']) {
+        second.completeLevel({ levelName: id, isCompleted: true })
+        assert.ok(!second.playableOrder.includes('0012'))
+        assert.ok(!second.playableOrder.includes('0013'))
+    }
+    second.completeLevel({ levelName: '2004', isCompleted: true })
+    assert.ok(second.availableInstructionsMap.READ)
+    assert.ok(second.playableOrder.includes('0013'))
+    assert.ok(!second.playableOrder.includes('0012'))
+    second.completeLevel({ levelName: '0013', isCompleted: true })
+    assert.ok(second.playableOrder.includes('0012'))
 })

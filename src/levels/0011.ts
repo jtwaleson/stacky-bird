@@ -3,7 +3,7 @@ export default {
     displayName: 'Open sesame',
     description: 'Flip the switch and fly through the door.',
     hint: 'true',
-    unlocksLevels: ['0012'],
+    unlocksLevels: [],
     unlocksInstructions: [],
     bestStats: { blocksUsed: 4, cycles: 13, maxConcurrency: 1 },
     levelTiles: [

@@ -184,6 +184,11 @@
       "displayName": "Call me",
       "hint": "The phones wait for each other. Turn up under each finish."
     },
+    "0013": {
+      "description": "Guide both birds to their flags.",
+      "displayName": "Flying partners",
+      "hint": "Turn the top bird down and the bottom bird up. They can finish on different turns."
+    },
     "0101": {
       "description": "Just another AldousBroder Maze",
       "displayName": "Maze 101",
