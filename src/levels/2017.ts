@@ -6,7 +6,7 @@ export default {
     description: 'Take two numbers in the input, say 5 and 1. Return four numbers, 1 5 1 5',
     unlocksLevels: ['2018'],
     unlocksInstructions: ['DUP2'],
-    targets: [{ requires: ['DUP2'], blocksUsed: 4, cycles: 65, maxConcurrency: 1 }],
+    targets: [{ requires: ['DOWN', 'READ', 'DUP2'], blocksUsed: 4, cycles: 65, maxConcurrency: 1 }],
     bestStats: {
         cycles: 130,
         blocksUsed: 16,

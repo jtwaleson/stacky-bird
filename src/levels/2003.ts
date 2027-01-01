@@ -6,6 +6,7 @@ export default {
     description: 'Pick up two numbers and deliver them to the finish line',
     unlocksLevels: ['2004'],
     unlocksInstructions: [],
+    targets: [{ requires: ['DOWN', 'READ'], blocksUsed: 2, cycles: 70, maxConcurrency: 1 }],
     bestStats: {
         cycles: 98,
         blocksUsed: 4,

@@ -6,6 +6,10 @@ export default {
     description: 'Pick up two numbers and add them together',
     unlocksLevels: ['2005', '2018'],
     unlocksInstructions: ['READ'],
+    targets: [
+        { requires: ['DOWN', 'READ', 'RGHT'], blocksUsed: 4, cycles: 90, maxConcurrency: 1 },
+        { requires: ['DOWN', 'READ', 'PLUS'], blocksUsed: 3, cycles: 90, maxConcurrency: 1 },
+    ],
     bestStats: {
         cycles: 126,
         blocksUsed: 4,

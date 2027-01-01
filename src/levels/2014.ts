@@ -6,9 +6,17 @@ export default {
     description: 'There will be two numbers in the input. Return them in reverse order.',
     unlocksLevels: ['2015'],
     unlocksInstructions: ['DUMP'],
+    targets: [
+        {
+            requires: ['DOWN', 'READ', 'ROTA', 'JMP1'],
+            blocksUsed: 5,
+            cycles: 60,
+            maxConcurrency: 1,
+        },
+    ],
     bestStats: {
-        cycles: 155,
-        blocksUsed: 19,
+        cycles: 65,
+        blocksUsed: 4,
         maxConcurrency: 1,
     },
     levelTiles: [

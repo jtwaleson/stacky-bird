@@ -6,7 +6,7 @@ export default {
     description: 'In this level we have to go all the way round',
     unlocksLevels: ['0007'],
     unlocksInstructions: [],
-    targets: [{ requires: ['JMP1'], blocksUsed: 3, cycles: 11, maxConcurrency: 1 }],
+    targets: [{ requires: ['DOWN', 'JMP1'], blocksUsed: 3, cycles: 11, maxConcurrency: 1 }],
     bestStats: {
         cycles: 13,
         blocksUsed: 11,

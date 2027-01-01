@@ -7,7 +7,7 @@ export default {
     unlocksLevels: ['2010'],
     unlocksInstructions: ['SUB1'],
     bestStats: {
-        cycles: 104,
+        cycles: 117,
         blocksUsed: 3,
         maxConcurrency: 1,
     },

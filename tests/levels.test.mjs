@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { registerHooks } from 'node:module'
+import { createPinia, setActivePinia } from 'pinia'
 
 // Resolve the extensionless imports Vite handles in the browser.
 registerHooks({
@@ -13,8 +14,12 @@ registerHooks({
         return next(specifier, context)
     },
 })
+const saved = new Map()
 Object.defineProperty(globalThis, 'localStorage', {
-    value: { getItem: () => null, setItem: () => {} },
+    value: {
+        getItem: (key) => saved.get(key) ?? null,
+        setItem: (key, value) => saved.set(key, value),
+    },
 })
 const { default: ops } = await import('../src/instructions.ts')
 const levels = {}
@@ -89,4 +94,214 @@ test('Rotation and validation agree about the top of the stack', async () => {
         await ops.ROTA.execute(bird, {})
         assert.deepEqual(bird.stack.reverse(), finalStack)
     }
+})
+
+// Reference programs for deterministic, single-bird puzzles. Each row is
+// [column, row, instruction]. Run the real operations on every test input.
+const alternatives = {
+    '0001': [[[4, 3, 'JMP1']]],
+    '0002': [
+        [
+            [4, 3, 'JMP1'],
+            [7, 3, 'DOWN'],
+        ],
+    ],
+    '0006': [
+        [
+            [2, 1, 'JMP1'],
+            [7, 1, 'DOWN'],
+            [7, 4, 'JMP1'],
+        ],
+    ],
+    '0007': [
+        [
+            [7, 1, 'DOWN'],
+            [7, 3, 'JMP1'],
+            [7, 7, 'LEFT'],
+        ],
+    ],
+    2001: [
+        [
+            [2, 3, 'READ'],
+            [7, 3, 'DOWN'],
+        ],
+    ],
+    2003: [
+        [
+            [2, 4, 'READ'],
+            [7, 4, 'DOWN'],
+        ],
+    ],
+    2004: [
+        [
+            [2, 4, 'READ'],
+            [3, 4, 'DOWN'],
+            [3, 5, 'READ'],
+            [3, 7, 'RGHT'],
+        ],
+        [
+            [2, 4, 'READ'],
+            [5, 4, 'PLUS'],
+            [7, 4, 'DOWN'],
+        ],
+    ],
+    2014: [
+        [
+            [2, 1, 'READ'],
+            [3, 1, 'READ'],
+            [4, 1, 'ROTA'],
+            [5, 1, 'JMP1'],
+            [7, 1, 'DOWN'],
+        ],
+    ],
+    2017: [
+        [
+            [2, 1, 'READ'],
+            [3, 1, 'READ'],
+            [4, 1, 'DUP2'],
+            [7, 1, 'DOWN'],
+        ],
+    ],
+}
+const viaCenter = [
+    [2, 1, 'READ'],
+    [4, 1, 'DOWN'],
+    [4, 7, 'RGHT'],
+]
+const starterRoutes = {
+    '0001': [],
+    '0002': [[7, 3, 'DOWN']],
+    '0003': [
+        [5, 1, 'DOWN'],
+        [5, 2, 'LEFT'],
+    ],
+    '0004': [[5, 1, 'LEFT']],
+    '0005': [
+        [5, 2, 'DOWN'],
+        [5, 3, 'LEFT'],
+        [4, 3, 'UPWD'],
+    ],
+    '0011': [
+        [3, 4, 'UPWD'],
+        [3, 1, 'RGHT'],
+        [5, 1, 'DOWN'],
+        [5, 4, 'RGHT'],
+    ],
+    2001: [
+        [2, 3, 'UPWD'],
+        [2, 1, 'RGHT'],
+        [7, 1, 'DOWN'],
+    ],
+    2002: [[7, 4, 'DOWN']],
+    2005: [
+        [2, 1, 'READ'],
+        [3, 1, 'READ'],
+        [4, 1, 'READ'],
+        [7, 1, 'DOWN'],
+    ],
+    2006: viaCenter,
+    2007: [
+        [2, 1, 'READ'],
+        [3, 1, 'DOWN'],
+        [3, 5, 'RGHT'],
+        [7, 3, 'DOWN'],
+        [7, 5, 'DOWN'],
+    ],
+    2008: viaCenter,
+    2009: viaCenter,
+    2014: [...viaCenter, [3, 1, 'READ']],
+    2018: [
+        [7, 1, 'DOWN'],
+        [7, 3, 'LEFT'],
+        [1, 3, 'DOWN'],
+        [1, 5, 'RGHT'],
+        [7, 5, 'DOWN'],
+    ],
+}
+async function checkRoute(level, placements, goal) {
+    assert.equal(placements.length, goal.blocksUsed)
+    assert.equal(goal.maxConcurrency, 1)
+    if (goal.requires)
+        assert.deepEqual(new Set(placements.map((p) => p[2])), new Set(goal.requires))
+    let cycles = 0
+    for (const example of level.validation ?? [undefined]) {
+        const tiles = level.levelTiles.map((tile) => ({
+            ...tile,
+            name: tile.description.split('.')[1],
+        }))
+        for (const [x, y, name] of placements) {
+            assert.ok(!tiles.some((t) => t.x === x && t.y === y))
+            tiles.push({ x, y, name })
+        }
+        const start = tiles.find((t) => t.name === 'STRT')
+        const bird = { x: start.x, y: start.y, direction: 'right', stack: [], birdClasses: [] }
+        let finished = false
+        const board = {
+            speed: 0,
+            allTiles: tiles,
+            birds: [bird],
+            selectedTestCase: example,
+            input: [...(example?.input ?? [])],
+            finish() {
+                finished = true
+            },
+            dieBird(reason) {
+                assert.fail(reason)
+            },
+        }
+        while (!finished) {
+            assert.ok(++cycles <= goal.cycles, 'Route exceeded its cycle target')
+            const tile = tiles.find((t) => bird.x === t.x && bird.y === t.y)
+            const action = tile && (await ops[tile.name].execute(bird, board, tile))
+            if (finished) break
+            const [dx, dy] = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[
+                bird.direction
+            ]
+            const distance = action === 'JUMP' ? 2 : 1
+            bird.x += dx * distance
+            bird.y += dy * distance
+            assert.ok(bird.x >= 1 && bird.x <= 7 && bird.y >= 1 && bird.y <= 7)
+        }
+    }
+    assert.equal(cycles, goal.cycles)
+}
+for (const [id, level] of Object.entries(levels)) {
+    if (starterRoutes[id])
+        test(id + ' starter benchmark', () => checkRoute(level, starterRoutes[id], level.bestStats))
+    for (const [i, target] of (level.targets ?? []).entries()) {
+        test(id + ' with ' + target.requires.join(', '), () =>
+            checkRoute(level, alternatives[id][i], target),
+        )
+    }
+}
+
+test('Progress and records survive reload, earlier stars are kept, and Continue teaches jumping before The Wall', async () => {
+    const { useStore } = await import('../src/store.ts')
+    function load() {
+        setActivePinia(createPinia())
+        const store = useStore()
+        for (const [name, op] of Object.entries(ops)) store.registerInstruction({ ...op, name })
+        for (const [name, level] of Object.entries(levels)) store.registerLevel({ ...level, name })
+        return store
+    }
+    const first = load()
+    first.saveLevelStats('0001', { blocksUsed: 0, cycles: 5, maxConcurrency: 1 }, [], 3)
+    first.completeLevel({ levelName: '0001', isCompleted: true })
+    first.saveLevelStats(
+        '0001',
+        { blocksUsed: 2, cycles: 8, maxConcurrency: 1 },
+        ['DOWN', 'LEFT'],
+        1,
+    )
+    const second = load()
+    assert.equal(second.totalStars, 3)
+    assert.equal(second.levelStats['0001'].blocksUsed, 0)
+    assert.equal(second.records['0001'].byInventory['DOWN+LEFT'].blocksUsed, 2)
+    assert.equal(second.records['0001'].byInventory.starter.cycles, 5)
+    for (const id of ['0002', '0003', '0004', '0005', '0006', '0007', '0008']) {
+        second.completeLevel({ levelName: id, isCompleted: true })
+    }
+    assert.equal(second.playableOrder[0], '0010')
+    second.completeLevel({ levelName: '0010', isCompleted: true })
+    assert.equal(second.playableOrder[0], '0009')
 })

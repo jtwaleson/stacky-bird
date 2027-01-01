@@ -6,7 +6,7 @@ export default {
     description: 'In this level we have to place one arrow',
     unlocksLevels: ['0003'],
     unlocksInstructions: ['LEFT'],
-    targets: [{ requires: ['JMP1'], blocksUsed: 2, cycles: 6, maxConcurrency: 1 }],
+    targets: [{ requires: ['DOWN', 'JMP1'], blocksUsed: 2, cycles: 6, maxConcurrency: 1 }],
     bestStats: {
         cycles: 7,
         blocksUsed: 1,

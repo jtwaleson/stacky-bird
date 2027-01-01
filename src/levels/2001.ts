@@ -6,7 +6,7 @@ export default {
     description: 'In this level we have to pick up a number and deliver it to the finish line',
     unlocksLevels: ['2002'],
     unlocksInstructions: [],
-    targets: [{ requires: ['READ'], blocksUsed: 2, cycles: 99, maxConcurrency: 1 }],
+    targets: [{ requires: ['DOWN', 'READ'], blocksUsed: 2, cycles: 99, maxConcurrency: 1 }],
     bestStats: {
         cycles: 135,
         blocksUsed: 3,
