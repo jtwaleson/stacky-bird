@@ -103,23 +103,27 @@ const dragstart = (e: DragEvent) => {
     if (!e.dataTransfer || !props.name) return
     e.dataTransfer.setData('text', props.name)
 
-    // Create a smaller drag image
-    const dragImage = (e.currentTarget as HTMLElement).cloneNode(true) as HTMLElement
-    dragImage.style.width = '80px'
-    dragImage.style.height = '80px'
-    dragImage.style.position = 'absolute'
-    dragImage.style.top = '-9999px'
-    dragImage.style.left = '-9999px'
-    dragImage.style.opacity = '1'
-    document.body.appendChild(dragImage)
-
-    // Set the drag image
-    e.dataTransfer.setDragImage(dragImage, 40, 40)
-
-    // Clean up the clone after a small delay
-    setTimeout(() => {
-        document.body.removeChild(dragImage)
-    }, 0)
+    // The symbol, border and text use cqw. Without their own query container
+    // an off-board drag image scales those dimensions against the viewport.
+    const source = e.currentTarget as HTMLElement
+    const size = Math.min(source.offsetWidth, 64)
+    const preview = document.createElement('div')
+    Object.assign(preview.style, {
+        position: 'fixed',
+        top: '0',
+        left: '-100px',
+        width: size + 'px',
+        height: size + 'px',
+        containerType: 'inline-size',
+        overflow: 'hidden',
+        pointerEvents: 'none',
+    })
+    const tile = source.cloneNode(true) as HTMLElement
+    tile.classList.remove('userPlaced', 'draggable')
+    preview.append(tile)
+    document.body.append(preview)
+    e.dataTransfer.setDragImage(preview, size / 2, size / 2)
+    requestAnimationFrame(() => preview.remove())
 
     if (props.userPlaced && !e.ctrlKey) {
         e.dataTransfer.setData('deleteX', String(props.x ?? ''))
