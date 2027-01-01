@@ -27,6 +27,11 @@ See it in action!
 
 [game.stackybird.com](https://game.stackybird.com/)
 
+The year of the bird
+----
+
+[Watch the 30-second trailer](public/stacky-bird-trailer.mp4) · [Edit or render the trailer](trailer/README.md)
+
 Demo video
 ----
 
