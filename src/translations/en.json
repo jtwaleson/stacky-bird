@@ -4,10 +4,13 @@
     "blocksUsed": "Blocks Used",
     "breakpoint": "Breakpoints",
     "cancel": "Cancel",
+    "clear": "Clear board",
     "cycles": "Cycles",
-    "dragHint": "Drag to the board on the right.",
+    "dragHint": "Pick a block, then tap tiles to place it. Tap it again to remove it.",
+    "erase": "Tap placed blocks to remove them.",
     "expected": "Expected",
     "fastSpeed": "Fast",
+    "firstFlight": "Ready to fly?",
     "futureBlocksHint": "Targets depend on the blocks you had at launch.",
     "history": "History",
     "input": "Input",
@@ -31,8 +34,7 @@
     "sound": "Sound",
     "stack": "Stack",
     "step": "Step",
-    "tapHint": "Tap the board to place a block.",
-    "tapHintDesktop": "Tap the board to place a block, or drag from the left.",
+    "stop": "Stop and edit",
     "testCaseDone": "Test case {testCaseIndex} done!",
     "testCases": "Test cases",
     "this": "This",
@@ -115,32 +117,32 @@
   },
   "levels": {
     "0001": {
-      "description": "In this level we don't have to build anything yet",
+      "description": "Fly to the green flag.",
       "displayName": "And So It Begins",
       "hint": "Press Play to fly to the finish. Step moves one square at a time."
     },
     "0002": {
-      "description": "In this level we have to place one arrow",
+      "description": "Add a down arrow to turn toward the flag.",
       "displayName": "And It Goes Down",
       "hint": "Place a DOWN block on the board to guide the bird."
     },
     "0003": {
-      "description": "In this level we have to go all the way round",
+      "description": "Turn twice to land just below the start.",
       "displayName": "Round And Round",
       "hint": "Use arrows to make the bird go around the obstacles."
     },
     "0004": {
-      "description": "In this level we have to go all the way round",
+      "description": "Can you fly back past the start?",
       "displayName": "ZigZag",
       "hint": "Zig and zag to avoid the obstacles."
     },
     "0005": {
-      "description": "In this level we have to go all the way round",
+      "description": "Find a way around the wall.",
       "displayName": "All the way",
       "hint": "Find the path that leads to the goal."
     },
     "0006": {
-      "description": "In this level we have to go all the way round",
+      "description": "Follow the steps down to the flag.",
       "displayName": "The Stairway",
       "hint": "Go up and down like a staircase."
     },

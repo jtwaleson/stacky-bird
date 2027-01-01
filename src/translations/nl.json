@@ -4,10 +4,13 @@
     "blocksUsed": "Blokken Gebruikt",
     "breakpoint": "Pauzepunten",
     "cancel": "Annuleren",
+    "clear": "Bord wissen",
     "cycles": "Cycli",
-    "dragHint": "Sleep de blokken naar rechts.",
+    "dragHint": "Kies een blok en tik op vakjes. Tik nogmaals om te wissen.",
+    "erase": "Tik op geplaatste blokken om ze te wissen.",
     "expected": "Verwachtte uitkomst",
     "fastSpeed": "Snel",
+    "firstFlight": "Klaar om te vliegen?",
     "futureBlocksHint": "Doelen hangen af van je blokken bij de start.",
     "history": "Geschiedenis",
     "input": "Input",
@@ -31,8 +34,7 @@
     "sound": "Geluid",
     "stack": "Stapel",
     "step": "Stap",
-    "tapHint": "Tik op het bord om een blok te plaatsen.",
-    "tapHintDesktop": "Tik op het bord om een blok te plaatsen, of sleep van links.",
+    "stop": "Stop en wijzig",
     "testCaseDone": "Test {testCaseIndex} is goed!",
     "testCases": "Tests",
     "this": "Deze",
@@ -115,32 +117,32 @@
   },
   "levels": {
     "0001": {
-      "description": "In dit level hoef je nog niks te doen",
+      "description": "Vlieg naar de groene vlag.",
       "displayName": "En zo beginnen we",
       "hint": "Druk op Spelen om naar de finish te vliegen. Met Stap ga je één vakje vooruit."
     },
     "0002": {
-      "description": "In dit level moeten we een pijl neerzetten",
+      "description": "Plaats een pijl omlaag om naar de vlag te draaien.",
       "displayName": "En we gaan naar beneden",
       "hint": "Plaats een BENEDEN blok op het bord om de vogel te sturen."
     },
     "0003": {
-      "description": "In dit level moeten we een heel rondje maken.",
+      "description": "Draai twee keer om onder de start te landen.",
       "displayName": "Rond en Rond",
       "hint": "Gebruik pijlen om de vogel om de obstakels heen te laten gaan."
     },
     "0004": {
-      "description": "In dit level moeten we een heel rondje maken.",
+      "description": "Kun je terug langs de start vliegen?",
       "displayName": "ZigZag",
       "hint": "Zigzag om de obstakels te vermijden."
     },
     "0005": {
-      "description": "In dit level moeten we een heel rondje maken.",
+      "description": "Vlieg om de muur heen.",
       "displayName": "Helemaal rond",
       "hint": "Vind het pad dat naar het doel leidt."
     },
     "0006": {
-      "description": "In dit level moeten we een heel rondje maken.",
+      "description": "Volg de trap naar de vlag.",
       "displayName": "De Trap",
       "hint": "Ga omhoog en omlaag als een trap."
     },

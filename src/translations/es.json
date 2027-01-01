@@ -4,10 +4,13 @@
     "blocksUsed": "Bloques Usados",
     "breakpoint": "Puntos de pausa",
     "cancel": "Cancelar",
+    "clear": "Borrar tablero",
     "cycles": "Ciclos",
-    "dragHint": "Arrastra al tablero de la derecha.",
+    "dragHint": "Elige un bloque y toca casillas para colocarlo. Tócalo de nuevo para quitarlo.",
+    "erase": "Toca los bloques colocados para quitarlos.",
     "expected": "Salida esperada",
     "fastSpeed": "Rápido",
+    "firstFlight": "¿Listo para volar?",
     "futureBlocksHint": "Los objetivos dependen de tus bloques al iniciar.",
     "history": "Historial",
     "input": "Entrada",
@@ -31,8 +34,7 @@
     "sound": "Sonido",
     "stack": "Pila",
     "step": "Paso",
-    "tapHint": "Toca el tablero para colocar un bloque.",
-    "tapHintDesktop": "Toca el tablero para colocar un bloque, o arrastra desde la izquierda.",
+    "stop": "Parar y editar",
     "testCaseDone": "¡Caso de prueba {testCaseIndex} hecho!",
     "testCases": "Casos de prueba",
     "this": "Este",
@@ -115,32 +117,32 @@
   },
   "levels": {
     "0001": {
-      "description": "En este nivel no tenemos que construir nada todavía",
+      "description": "Vuela hasta la bandera verde.",
       "displayName": "Y así comienza",
       "hint": "Pulsa Jugar para volar a la meta. Paso avanza una casilla a la vez."
     },
     "0002": {
-      "description": "En este nivel tenemos que colocar una flecha",
+      "description": "Coloca una flecha hacia abajo para llegar a la bandera.",
       "displayName": "Y baja",
       "hint": "Coloca un bloque ABAJO en el tablero para guiar al pájaro."
     },
     "0003": {
-      "description": "En este nivel tenemos que dar toda la vuelta",
+      "description": "Gira dos veces para aterrizar bajo la salida.",
       "displayName": "Vueltas y vueltas",
       "hint": "Usa flechas para que el pájaro rodee los obstáculos."
     },
     "0004": {
-      "description": "En este nivel tenemos que dar toda la vuelta",
+      "description": "¿Puedes volver a pasar por la salida?",
       "displayName": "ZigZag",
       "hint": "Zigzaguea para evitar los obstáculos."
     },
     "0005": {
-      "description": "En este nivel tenemos que dar toda la vuelta",
+      "description": "Rodea el muro.",
       "displayName": "Todo el camino",
       "hint": "Encuentra el camino que lleva a la meta."
     },
     "0006": {
-      "description": "En este nivel tenemos que dar toda la vuelta",
+      "description": "Baja los escalones hasta la bandera.",
       "displayName": "La Escalera",
       "hint": "Sube y baja como una escalera."
     },

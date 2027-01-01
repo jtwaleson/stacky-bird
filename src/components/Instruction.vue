@@ -4,16 +4,20 @@
         :class="{ 'field-highlighted': highlighted }"
         :style="boardLocationStyle"
     >
-        <button @click="deleteMe" v-if="userPlaced" class="delete" title="Remove">✖</button>
         <div
             class="instruction"
             :class="classObject"
+            :data-code="name"
             :draggable="draggable"
             @dragstart="dragstart"
             :title="translatedDescription"
             @dragend="dragend"
         >
-            <div v-if="symbol.indexOf('bi-') === -1" class="symbol">{{ symbol }}</div>
+            <img v-if="name === 'STRT'" src="/pip.svg" alt="" draggable="false" />
+            <i v-else-if="name === 'FINI'" class="symbol bi-flag-fill" />
+            <i v-else-if="name === 'BLCK'" class="symbol bi-bricks" />
+            <i v-else-if="name && arrows[name]" :class="'symbol bi-arrow-' + arrows[name]" />
+            <div v-else-if="symbol.indexOf('bi-') === -1" class="symbol">{{ symbol }}</div>
             <div v-else class="symbol"><i :class="symbol" /></div>
             <div class="code">{{ name }}</div>
             <div class="state" v-if="state !== null">{{ state }}</div>
@@ -63,8 +67,6 @@ const props = withDefaults(
         y?: number | null
         draggable?: boolean
         userPlaced?: boolean
-        canBeDeleted?: boolean
-        deleteMethod?: () => void
         instructionClass?: string
         state?: number | null
         highlighted?: boolean
@@ -127,11 +129,7 @@ const dragend = () => {
     draggingAway.value = false
 }
 
-const deleteMe = () => {
-    if (props.deleteMethod) {
-        props.deleteMethod()
-    }
-}
+const arrows: Record<string, string> = { DOWN: 'down', UPWD: 'up', LEFT: 'left', RGHT: 'right' }
 
 const boardLocationStyle = computed(() => {
     if (props.x !== null && props.y !== null) {
@@ -160,331 +158,157 @@ const classObject = computed(() => {
     width: 100%;
     aspect-ratio: 1;
     container-type: inline-size;
-}
-
-.instruction {
-    display: grid;
-    position: relative;
-    border-radius: 4px;
-    /* Slightly nicer radius */
-    width: 100%;
-    aspect-ratio: 1;
-    overflow: hidden;
-    /* Prevent content overflow */
-    border: 1px solid #d4cbbd;
-    /* Subtle border */
-
-    text-align: center;
-    justify-content: center;
-    align-items: center;
-    background-color: #e6e0d8;
-    /* Default placeholder color */
-    color: var(--text-color);
-    font-family: var(--font-main);
-
-    /* Responsive font size based on container width if possible,
-       otherwise fallback to viewport or calc.
-       Using container queries would be ideal but simple clamp might suffice for now */
-    font-size: clamp(12px, 4vw, 40px);
-    container-type: inline-size;
-
+    min-width: 0;
+    align-self: center;
     z-index: 10;
-    opacity: 0.3;
-    user-select: none;
-    transition: all 0.2s ease;
 }
-
-.instruction .state {
-    position: absolute;
-    top: 25%;
-    left: 10%;
-    background-color: #ffffff;
-    border-radius: 5px;
-    width: 80%;
-    height: 50%;
+.instruction {
+    --tile: #daf1ff;
+    --edge: #83bedf;
+    --ink: #155092;
+    position: relative;
     display: flex;
+    flex-direction: column;
     justify-content: center;
     align-items: center;
-    font-size: 50cqw;
-    color: black;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 1;
+    background: var(--tile);
+    color: var(--ink);
+    box-shadow:
+        inset 0 -6cqw var(--edge),
+        inset 0 4cqw #ffffff69;
+    border-radius: 23%;
+    border: 1.6cqw solid var(--edge);
+    padding-bottom: 4cqw;
+    line-height: 1;
+    opacity: 0.5;
+    user-select: none;
+    transition:
+        scale 0.16s,
+        translate 0.16s;
 }
-
-.board .instruction.hide-dragging {
-    opacity: 0.1;
-}
-
 .instruction.unlocked {
     opacity: 1;
-    background-color: #eee4da;
-    cursor: not-allowed;
 }
-
-/* 2048-style colors for different instruction classes */
-.instruction.unlocked.field-style-A {
-    background-color: #eee4da; /* Light beige - default */
+.field-style-B,
+.field-style-G {
+    --tile: #ffdf88;
+    --ink: #753d0f;
+    --edge: #efaf43;
 }
-
-.instruction.unlocked.field-style-B {
-    background-color: #ede0c8; /* Slightly darker beige */
+.field-style-C,
+.field-style-F {
+    --tile: #ffcab1;
+    --edge: #ff946a;
+    --ink: #993622;
 }
-
-.instruction.unlocked.field-style-C {
-    background-color: #f2b179; /* Orange */
+.field-style-D,
+.field-style-E,
+.field-style-A1 {
+    --tile: #e5d7ff;
+    --edge: #af8fec;
+    --ink: #543694;
 }
-
-.instruction.unlocked.field-style-D {
-    background-color: #f59563; /* Darker orange */
+.field-style-Z {
+    --tile: #537897;
+    --edge: #345677;
+    --ink: #e0edff;
 }
-
-.instruction.unlocked.field-style-F {
-    background-color: #f67c5f; /* Red-orange */
+[data-code='STRT'] {
+    --tile: #fff2b0;
+    --edge: #ffc446;
 }
-
-.instruction.unlocked.field-style-G {
-    background-color: #f65e3b; /* Red */
+[data-code='FINI'] {
+    --tile: #58d69d;
+    --edge: #1ba585;
+    --ink: #104e4d;
 }
-
-.instruction.unlocked.field-style-Z {
-    background-color: #edcf72; /* Yellow */
+.symbol {
+    font-weight: 900;
+    font-size: 45cqw;
+    line-height: 1;
+    display: grid;
+    place-items: center;
 }
-
-.instruction.unlocked.field-style-A1 {
-    background-color: #edcc61; /* Gold */
+.symbol.bi-arrow-down,
+.symbol.bi-arrow-left,
+.symbol.bi-arrow-right,
+.symbol.bi-arrow-up {
+    font-size: 54cqw;
+    -webkit-text-stroke: 3cqw;
 }
-
-.instruction.unlocked.field-style-A2 {
-    background-color: #edc850; /* Golden yellow */
+.code {
+    font: 800 16cqw/1.1 var(--font-main);
+    letter-spacing: 0.03em;
+    margin-top: 3cqw;
 }
-
-/* White text for darker backgrounds */
-.instruction.unlocked.field-style-C .symbol,
-.instruction.unlocked.field-style-C .code,
-.instruction.unlocked.field-style-D .symbol,
-.instruction.unlocked.field-style-D .code,
-.instruction.unlocked.field-style-F .symbol,
-.instruction.unlocked.field-style-F .code,
-.instruction.unlocked.field-style-G .symbol,
-.instruction.unlocked.field-style-G .code {
-    color: white;
-}
-
-/* Portal ring colors */
-.instruction.unlocked.field-style-A1 .symbol {
-    color: #ff8c42; /* Orange - PRTO */
-}
-
-.instruction.unlocked.field-style-A2 .symbol {
-    color: #4a90e2; /* Blue - PRTI */
-}
-
-/* White chevrons for darker backgrounds */
-.instruction.unlocked.field-style-C .direction-chevron,
-.instruction.unlocked.field-style-D .direction-chevron,
-.instruction.unlocked.field-style-F .direction-chevron,
-.instruction.unlocked.field-style-G .direction-chevron {
-    color: white;
-}
-
-.instruction.unlocked.draggable {
-    cursor: grab;
-}
-
-.instruction.unlocked.draggable:active {
-    cursor: grabbing;
-}
-
-.instruction.unlocked.userPlaced {
-    cursor: grab;
-}
-
-.instruction.unlocked.userPlaced:active {
-    cursor: grabbing;
-}
-
-/* Hover effects */
-.instruction.draggable:hover,
-.instruction.userPlaced:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
-}
-
-.instruction.userPlaced {
-    /* Background color is set by field-style classes */
-    /* Slightly different border to indicate placed */
-    border: 2px solid #dcb;
-}
-
-/* Ensure userPlaced instructions keep their field-style colors */
-.instruction.unlocked.userPlaced.field-style-A {
-    background-color: #eee4da;
-}
-
-.instruction.unlocked.userPlaced.field-style-B {
-    background-color: #ede0c8;
-}
-
-.instruction.unlocked.userPlaced.field-style-C {
-    background-color: #f2b179;
-}
-
-.instruction.unlocked.userPlaced.field-style-D {
-    background-color: #f59563;
-}
-
-.instruction.unlocked.userPlaced.field-style-F {
-    background-color: #f67c5f;
-}
-
-.instruction.unlocked.userPlaced.field-style-G {
-    background-color: #f65e3b;
-}
-
-.instruction.unlocked.userPlaced.field-style-Z {
-    background-color: #edcf72;
-}
-
-.instruction.unlocked.userPlaced.field-style-A1 {
-    background-color: #edcc61;
-}
-
-.instruction.unlocked.userPlaced.field-style-A2 {
-    background-color: #edc850;
-}
-
-/* White text for darker backgrounds (userPlaced) */
-.instruction.unlocked.userPlaced.field-style-C .symbol,
-.instruction.unlocked.userPlaced.field-style-C .code,
-.instruction.unlocked.userPlaced.field-style-D .symbol,
-.instruction.unlocked.userPlaced.field-style-D .code,
-.instruction.unlocked.userPlaced.field-style-F .symbol,
-.instruction.unlocked.userPlaced.field-style-F .code,
-.instruction.unlocked.userPlaced.field-style-G .symbol,
-.instruction.unlocked.userPlaced.field-style-G .code {
-    color: white;
-}
-
-/* White chevrons for darker backgrounds (userPlaced) */
-.instruction.unlocked.userPlaced.field-style-C .direction-chevron,
-.instruction.unlocked.userPlaced.field-style-D .direction-chevron,
-.instruction.unlocked.userPlaced.field-style-F .direction-chevron,
-.instruction.unlocked.userPlaced.field-style-G .direction-chevron {
-    color: white;
-}
-
-.instruction .symbol {
-    font-size: clamp(14px, 35cqw, 50px);
-    /* Lowered minimum to allow smaller blocks */
-    color: #555;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 100%;
-    padding-bottom: 50%;
-    /* Increased padding to move the symbol even further up */
-    box-sizing: border-box;
-}
-
-.instruction .code {
-    position: absolute;
-    bottom: 5%;
-    width: 100%;
-    text-align: center;
-    font-size: clamp(8px, 12cqw, 14px);
-    /* Lowered minimum to 8px */
-    font-weight: bold;
-    letter-spacing: 0.5px;
-    color: #776e65;
-    font-family: var(--font-mono);
-    text-transform: uppercase;
+img {
+    width: 85%;
+    max-height: 68%;
     pointer-events: none;
-    padding: 0 2px;
-    box-sizing: border-box;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
-
-button.delete {
+.state {
+    position: absolute;
     background: white;
-    color: var(--danger-color);
-    border: 1px solid #ccc;
-    border-radius: 50%;
-    padding: 0;
-    font: inherit;
-    outline: inherit;
-    width: 20cqw;
-    height: 20cqw;
-    max-width: 24px;
-    max-height: 24px;
-    position: absolute;
-    right: -5%;
-    top: -5%;
-    left: auto;
-    /* Reset left */
-    font-size: 12cqw;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-    cursor: pointer;
-    z-index: 20;
-    pointer-events: auto;
+    font: 900 28cqw var(--font-main);
+    padding: 0 6cqw;
+    box-shadow: 0 3px #0001;
+    border-radius: 20%;
 }
-
-button.delete:hover {
-    background: var(--danger-color);
-    color: white;
-    border-color: var(--danger-color);
-}
-
-.instruction-wrapper.field-highlighted {
-    outline: 4px solid #0066ff;
-    outline-offset: -2px;
-    border-radius: 4px;
-    box-shadow:
-        0 0 0 3px rgba(0, 102, 255, 0.4),
-        0 0 15px rgba(0, 102, 255, 0.6);
-    z-index: 11;
-}
-
-.direction-chevrons {
-    position: absolute;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    z-index: 15;
-}
-
 .direction-chevron {
     position: absolute;
-    font-size: clamp(5px, 6cqw, 8px);
-    line-height: 1;
-    color: #555;
-    font-family: inherit;
+    font-size: 16cqw;
 }
-
-.direction-chevron.chevron-up {
-    top: 2%;
-    left: 50%;
-    transform: translateX(-50%);
+.chevron-up {
+    top: 0;
+    left: 42%;
 }
-
-.direction-chevron.chevron-down {
-    bottom: 2%;
-    left: 50%;
-    transform: translateX(-50%);
+.chevron-down {
+    bottom: 0;
+    left: 42%;
 }
-
-.direction-chevron.chevron-left {
-    left: 2%;
-    top: 50%;
-    transform: translateY(-50%);
+.chevron-right {
+    right: 1%;
+    top: 40%;
 }
-
-.direction-chevron.chevron-right {
-    right: 2%;
-    top: 50%;
-    transform: translateY(-50%);
+.chevron-left {
+    left: 1%;
+    top: 40%;
+}
+.draggable {
+    cursor: grab;
+}
+.draggable:hover {
+    translate: 0 -2px;
+    scale: 1.05;
+}
+.instruction.hide-dragging {
+    opacity: 0.3;
+}
+.field-highlighted .instruction {
+    outline: 3px solid #337deb;
+}
+.userPlaced {
+    cursor: pointer;
+    animation: place 0.26s cubic-bezier(0.15, 1.7, 0.45, 1);
+}
+@keyframes place {
+    from {
+        scale: 0.62;
+    }
+}
+@container (max-width:46px) {
+    .code {
+        display: none;
+    }
+    .symbol {
+        font-size: 56cqw;
+    }
+    img {
+        width: 97%;
+        max-height: 90%;
+    }
 }
 </style>

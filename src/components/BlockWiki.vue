@@ -24,7 +24,6 @@
                 v-for="blockDemo in filteredBlockDemos"
                 :key="blockDemo.name"
                 class="block-demo-card"
-                :ref="(el) => setCardRef(el, blockDemo.name)"
             >
                 <div class="block-header">
                     <div class="block-title">
@@ -47,7 +46,17 @@
                         </div>
                     </div>
                     <div class="header-controls">
-                        <button class="play-btn" @click="togglePlay(blockDemo.name)">
+                        <button
+                            class="play-btn"
+                            :aria-label="
+                                (activeBlockName === blockDemo.name
+                                    ? $t('board.pause')
+                                    : $t('board.playSpeed')) +
+                                ' ' +
+                                blockDemo.name
+                            "
+                            @click="togglePlay(blockDemo.name)"
+                        >
                             <i
                                 :class="
                                     activeBlockName === blockDemo.name
@@ -87,22 +96,22 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed } from 'vue'
 import { useStore } from '../store'
 import Instruction from './Instruction.vue'
 import Board from './Board.vue'
 
 const store = useStore()
 const selectedCategory = ref('all')
-const cardRefs = ref<Record<string, HTMLElement>>({})
+
 const currentScenarios = ref<Record<string, number>>({})
-const intersectionObserver = ref<IntersectionObserver | null>(null)
+
 const activeBlockName = ref<string | null>(null)
 
 interface Scenario {
     cols?: number
     rows?: number
-    tiles: Array<{ name: string; x: number; y: number; [key: string]: any }>
+    tiles: Array<{ name: string; x: number; y: number; [key: string]: unknown }>
     validation?: Array<{ input: number[]; finalStack: number[] }>
 }
 
@@ -155,12 +164,6 @@ const getCurrentScenario = (blockDemo: BlockDemo): Scenario => {
     return {
         ...scenario,
         tiles: enrichedTiles,
-    }
-}
-
-const setCardRef = (el: any, name: string) => {
-    if (el) {
-        cardRefs.value[name] = el as HTMLElement
     }
 }
 
@@ -1025,47 +1028,17 @@ const blockDemos: BlockDemo[] = [
         ],
     },
 ]
-
-onMounted(() => {
-    // Initialize current scenarios
-    blockDemos.forEach((demo) => {
-        currentScenarios.value[demo.name] = 0
-    })
-
-    // Set up intersection observer (still useful for potential future use or keeping ref behavior)
-    intersectionObserver.value = new IntersectionObserver(
-        (entries) => {
-            // Timer-based cycling removed - we now cycle only on completion
-        },
-        {
-            threshold: 0.5,
-        },
-    )
-
-    // Observe all block cards
-    setTimeout(() => {
-        Object.entries(cardRefs.value).forEach(([name, el]) => {
-            el.setAttribute('data-block-name', name)
-            intersectionObserver.value?.observe(el)
-        })
-    }, 100)
-})
-
-onBeforeUnmount(() => {
-    // Clean up observers
-    intersectionObserver.value?.disconnect()
-})
 </script>
 
 <style scoped>
 .wiki-container {
     min-height: 100vh;
-    background: var(--bg-color);
+    background: linear-gradient(#beebff, var(--bg-color) 440px);
     padding: 20px;
 }
 
 .wiki-header {
-    max-width: 1400px;
+    max-width: 1140px;
     margin: 0 auto 30px;
 }
 
@@ -1100,7 +1073,7 @@ onBeforeUnmount(() => {
 }
 
 .category-filter {
-    max-width: 1400px;
+    max-width: 1140px;
     margin: 0 auto 30px;
     display: flex;
     gap: 10px;
@@ -1129,10 +1102,10 @@ onBeforeUnmount(() => {
 }
 
 .blocks-grid {
-    max-width: 1400px;
+    max-width: 1140px;
     margin: 0 auto;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(500px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 430px), 1fr));
     gap: 30px;
 }
 
@@ -1212,11 +1185,11 @@ onBeforeUnmount(() => {
 }
 
 .demo-board {
-    border: 2px solid #f0f0f0;
+    border: none;
     border-radius: var(--radius-md);
     padding: 15px;
-    background: #fafafa;
-    min-height: 250px;
+    background: #f1f9ff;
+    min-height: 130px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1258,5 +1231,41 @@ onBeforeUnmount(() => {
     color: white;
     border-color: var(--primary-color);
     transform: scale(1.05);
+}
+
+.wiki-description {
+    text-align: center;
+}
+.category-filter {
+    justify-content: center;
+}
+.block-demo-card {
+    min-width: 0;
+}
+.header-controls {
+    flex-wrap: wrap;
+    justify-content: end;
+    max-width: 80px;
+}
+@media (max-width: 540px) {
+    .wiki-container {
+        padding: 12px;
+    }
+    .block-demo-card {
+        padding: 14px;
+    }
+    .block-title {
+        gap: 9px;
+    }
+    .header-controls {
+        max-width: 48px;
+    }
+    .block-icon {
+        width: 44px;
+        height: 44px;
+    }
+    .scenario-indicator {
+        flex-wrap: wrap;
+    }
 }
 </style>

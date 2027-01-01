@@ -281,6 +281,10 @@
                         v-for="(instruction, index) in filteredInstructionsForSelection"
                         :key="instruction.name"
                         class="block-selection-item"
+                        role="button"
+                        :aria-label="instruction.name"
+                        tabindex="0"
+                        @focus="highlightedBlockIndex = index"
                         :class="{ 'highlighted-block': index === highlightedBlockIndex }"
                         @click="selectBlock(instruction)"
                     >
@@ -305,419 +309,406 @@
     </vue-final-modal>
 
     <div class="game-layout" :class="{ 'wiki-mode': wikiMode }">
-        <aside v-if="!wikiMode" class="game-sidebar">
-            <div class="sidebar-header">
-                <button class="back-btn" @click="$router.push({ path: '/' })">
-                    <i class="bi-arrow-left"></i>
+        <SkyScene v-if="!wikiMode" />
+        <header v-if="!wikiMode" class="game-header">
+            <button class="home-button" @click="$router.push('/')" :aria-label="$t('menu.levels')">
+                <i class="bi-chevron-left" /> <span>{{ $t('menu.levels') }}</span>
+            </button>
+            <div v-if="name" class="mission">
+                <h1>
+                    <span>{{ name }}</span> {{ $t(`levels.${name}.displayName`) }}
+                </h1>
+                <p>{{ $t(`levels.${name}.description`) }}</p>
+            </div>
+            <h1 v-else>{{ $t('board.title') }}</h1>
+            <div class="options">
+                <button
+                    v-if="hint"
+                    :aria-label="$t('board.showHint')"
+                    :title="$t('board.showHint')"
+                    :aria-pressed="showHintPanel"
+                    @click="showHint"
+                >
+                    <i class="bi-lightbulb-fill" />
                 </button>
-                <h3>
-                    <T textKey="board.blocks" />
-                </h3>
+                <button
+                    :aria-label="$t('board.sound')"
+                    :aria-pressed="!sounds.muted.value"
+                    @click="sounds.toggleSound"
+                >
+                    <i :class="sounds.muted.value ? 'bi-volume-mute-fill' : 'bi-volume-up-fill'" />
+                </button>
             </div>
-
-            <p class="instruction-hint">
-                <T textKey="board.dragHint" />
-            </p>
-
-            <div class="sidebar-content">
-                <InstructionList
-                    :draggable="!birdIsLoaded && !playing"
-                    unlockedOnly
-                    :cols="2"
-                    :locked="birdIsLoaded || playing"
-                />
-            </div>
-
-            <div v-if="devMode" class="dev-controls">
-                <button @click="toggleLevelCompleteDevMode">
+        </header>
+        <main class="game-main">
+            <aside class="tools" v-if="!wikiMode">
+                <template v-if="store.availableInstructions.length">
+                    <div class="tool-header">
+                        <h3><i class="bi-grid-fill" /> {{ $t('board.blocks') }}</h3>
+                        <button
+                            :disabled="birdIsLoaded || stepping || !userPlacedTiles.length"
+                            @click="clearWithWarning"
+                            :aria-label="$t('board.clear')"
+                            :title="$t('board.clear')"
+                        >
+                            <i class="bi-trash" />
+                        </button>
+                    </div>
+                    <div class="palette" :aria-label="$t('board.blocks')">
+                        <button
+                            v-for="op in store.availableInstructions"
+                            :key="op.name"
+                            :disabled="birdIsLoaded || stepping"
+                            :aria-pressed="brush === op.name"
+                            :aria-label="op.name"
+                            @click="chooseBrush(op.name)"
+                        >
+                            <Instruction
+                                v-bind="op"
+                                unlocked
+                                :draggable="!birdIsLoaded && !stepping"
+                            />
+                        </button>
+                        <button
+                            class="eraser"
+                            :aria-label="$t('board.erase')"
+                            :title="$t('board.erase')"
+                            :aria-pressed="brush === 'erase'"
+                            @click="chooseBrush('erase')"
+                            :disabled="birdIsLoaded || stepping"
+                        >
+                            <i class="bi-eraser-fill" />
+                        </button>
+                    </div>
+                    <p class="tool-hint">
+                        {{
+                            brush === 'erase'
+                                ? $t('board.erase')
+                                : brush
+                                  ? $t(`instructions.${brush}`)
+                                  : $t('board.dragHint')
+                        }}
+                    </p>
+                </template>
+                <div v-else class="welcome">
+                    <img src="/pip.svg" alt="" /><b>{{ $t('board.firstFlight') }}</b>
+                    <p>{{ $t('levels.0001.hint') }}</p>
+                </div>
+                <button v-if="devMode" class="dev" @click="toggleLevelCompleteDevMode">
                     {{ completed ? 'Uncomplete [dev]' : 'Complete [dev]' }}
                 </button>
-            </div>
-        </aside>
+            </aside>
 
-        <main class="game-main">
-            <div v-if="!wikiMode" class="game-header">
-                <div class="level-info">
-                    <button class="back-btn mobile-only" @click="$router.push({ path: '/' })">
-                        <i class="bi-arrow-left"></i>
-                    </button>
-                    <template v-if="name">
-                        <h1>
-                            <span class="level-id">{{ name }}</span>
-                            <T v-if="displayName" :textKey="`levels.${name}.displayName`" />
-                            <button
-                                v-if="hint"
-                                class="hint-btn"
-                                @click="showHint"
-                                :title="$t('board.showHint')"
+            <aside class="instruments" v-if="!wikiMode || showValidationPanel">
+                <div class="validation-panel" v-if="showValidationPanel">
+                    <div class="test-cases-header" v-if="!wikiMode">
+                        <span class="label">
+                            <T textKey="board.testCases" />
+                        </span>
+                        <ul class="test-case-tabs">
+                            <li
+                                @click="selectTest(testCase)"
+                                v-for="(testCase, idx) in validation"
+                                :key="idx"
+                                :class="{
+                                    selected: testCase === selectedTestCase,
+                                    completed: idx in completedTestCases,
+                                }"
                             >
-                                <i class="bi-question-circle-fill"></i>
-                            </button>
-                        </h1>
-                        <p v-if="description" class="level-desc">
-                            <T :textKey="`levels.${name}.description`" />
-                        </p>
-                        <transition name="fade">
-                            <div v-if="showHintPanel && hint" class="hint-panel">
-                                <div class="hint-content">
-                                    <i class="bi-info-circle-fill"></i>
-                                    <span>
-                                        <T :textKey="`levels.${name}.hint`" />
-                                    </span>
-                                </div>
+                                {{ idx + 1 }}
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="test-case-details" v-if="selectedTestCase">
+                        <div class="io-group">
+                            <span class="label"> <T textKey="board.input" />: </span>
+                            <div class="stack-view">
+                                <template v-if="birdIsLoaded && originalInput.length > 0">
+                                    <span
+                                        v-for="(val, idx) in originalInput"
+                                        :key="'in-orig' + idx"
+                                        class="stack-item"
+                                        :class="{
+                                            consumed: idx < originalInput.length - input.length,
+                                            'next-item':
+                                                idx === originalInput.length - input.length,
+                                        }"
+                                        >{{ val }}</span
+                                    >
+                                </template>
+                                <template v-else>
+                                    <span
+                                        v-for="(val, idx) in selectedTestCase.input"
+                                        :key="'in-s' + idx"
+                                        class="stack-item"
+                                        >{{ val }}</span
+                                    >
+                                </template>
                             </div>
-                        </transition>
-                    </template>
-                    <h1 v-else>
-                        <T textKey="board.title" />
-                    </h1>
+                        </div>
+                        <div class="io-group" v-if="!wikiMode">
+                            <span class="label"> <T textKey="board.expected" />: </span>
+                            <div class="stack-view">
+                                <span
+                                    v-for="(val, idx) in selectedTestCase.finalStack"
+                                    :key="'out' + idx"
+                                    class="stack-item"
+                                    >{{ val }}</span
+                                >
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
-                <div class="game-controls">
+                <div v-if="!wikiMode" class="debug-tools">
                     <button
-                        class="control-btn"
-                        :aria-label="$t('board.sound')"
-                        :aria-pressed="!sounds.muted.value"
-                        @click="sounds.toggleSound"
+                        :disabled="stepping || !frames.length"
+                        @click="rewind()"
+                        :title="$t('board.rewind')"
+                    >
+                        <i class="bi-skip-start-fill" /> {{ $t('board.rewind') }}
+                    </button>
+                    <button :aria-pressed="marking" @click="marking = !marking">
+                        <i class="bi-record-circle" /> {{ $t('board.breakpoint') }}
+                        <b v-if="breakpoints.size">{{ breakpoints.size }}</b>
+                    </button>
+                    <button :aria-expanded="historyOpen" @click="historyOpen = !historyOpen">
+                        <i class="bi-clock-history" /> {{ $t('board.history') }} ·
+                        {{ failure ? (frames.at(-1)?.cycle ?? 0) + 1 : cyclesCount }}
+                    </button>
+                    <button
+                        v-if="breakpoints.size"
+                        @click="clearPoints"
+                        :title="$t('board.removePoints')"
+                        :aria-label="$t('board.removePoints')"
+                    >
+                        <i class="bi-x-circle" />
+                    </button>
+                </div>
+                <div
+                    class="debug-note"
+                    role="status"
+                    v-if="failure || marking || pausedAt"
+                    :class="{ failed: failure }"
+                >
+                    {{
+                        failure?.message ||
+                        (marking ? $t('board.markHelp') : $t('board.pausedAt') + ' ' + pausedAt)
+                    }}
+                </div>
+                <div v-if="historyOpen" class="flight-log">
+                    <small>{{ $t('board.logHelp') }}</small>
+                    <button
+                        v-for="(frame, i) in frames.slice().reverse()"
+                        :key="frame.cycle"
+                        :disabled="stepping"
+                        @click="rewind(frames.length - i - 1)"
+                    >
+                        <b>#{{ frame.cycle + 1 }}</b>
+                        <span v-for="(bird, j) in frame.birds" :key="j"
+                            >{{ frame.actions[j] }} ({{ frame.positions[j] }}) · [{{
+                                bird.stack.slice().reverse().join(', ')
+                            }}]</span
+                        >
+                    </button>
+                </div>
+                <div v-if="!wikiMode && birds.some((b) => b.stack.length)" class="live-stacks">
+                    <div v-for="(bird, i) of birds" :key="i">
+                        <b>{{ $t('board.stack') }} {{ birds.length > 1 ? i + 1 : '' }}</b>
+                        <transition-group name="stackies">
+                            <span
+                                v-for="(v, j) in bird.stack.slice().reverse()"
+                                :key="bird.stack.length - j + ':' + v"
+                                >{{ v }}</span
+                            >
+                        </transition-group>
+                    </div>
+                </div>
+                <div v-if="!wikiMode && name && goals.length" class="targets">
+                    <b><i class="bi-bullseye" /> {{ $t('board.ourBest') }}</b>
+                    <span v-for="(goal, i) of goals" :key="i"
+                        >{{ goal.blocksUsed }} {{ $t('board.blocksUsed') }} · {{ goal.cycles }}
+                        {{ $t('board.cycles') }}</span
+                    >
+                </div>
+            </aside>
+            <section class="stage">
+                <div v-if="showHintPanel && name && hint" class="hint-panel">
+                    <i class="bi-lightbulb-fill" /> {{ $t(`levels.${name}.hint`) }}
+                </div>
+                <div class="board-container">
+                    <div
+                        ref="boardElement"
+                        class="board"
+                        :class="{ running: birdIsLoaded }"
+                        :style="boardStyle"
+                        tabindex="-1"
+                    >
+                        <template v-if="!wikiMode">
+                            <template v-for="x in cols" :key="x">
+                                <div
+                                    v-for="y in rows"
+                                    :key="y"
+                                    class="trace"
+                                    :class="{
+                                        marking,
+                                        visited: trail.has(address(x, y)),
+                                        occupied: allTiles.some(
+                                            (tile) => tile.x === x && tile.y === y,
+                                        ),
+                                        point: breakpoints.has(address(x, y)),
+                                        crash: failure?.cell === address(x, y),
+                                    }"
+                                    :style="{ gridColumn: x, gridRow: y }"
+                                    @click.stop="togglePoint(x, y)"
+                                ></div>
+                            </template>
+                        </template>
+                        <template v-for="col in cols" :key="col">
+                            <div
+                                v-for="row in rows"
+                                :aria-label="address(col, row)"
+                                :key="row"
+                                class="field"
+                                :class="{
+                                    highlighted:
+                                        highlightedSquareX === col && highlightedSquareY === row,
+                                }"
+                                :style="{ 'grid-column': col, 'grid-row': row }"
+                                @drop="drop(col, row, $event)"
+                                @dragover="allowDrop"
+                                @dragleave="removeDrop"
+                                @click="handleFieldClick(col, row, $event)"
+                                @mouseenter="handleMouseEnter(col, row)"
+                                @mouseleave="handleMouseLeave"
+                            ></div>
+                        </template>
+                        <template v-if="birdIsLoaded">
+                            <div
+                                v-for="(bird, index) in birds"
+                                :key="index"
+                                class="field thebird"
+                                :class="bird.birdClasses"
+                                :style="birdStyle(bird)"
+                            >
+                                <transition-group name="stackies" class="stack" tag="ul">
+                                    <li
+                                        v-for="(item, index) in bird.stack.slice(-3)"
+                                        :key="index + ':' + item"
+                                        class="field-style-F"
+                                    >
+                                        {{ item }}
+                                    </li>
+                                </transition-group>
+                                <img src="/pip.svg" alt="" :class="{ flap: bird.flappingImage }" />
+                            </div>
+                        </template>
+                        <div
+                            v-for="(creep, index) in loadedCreeps"
+                            :key="index"
+                            class="field creep"
+                            :class="creep.direction"
+                            :style="birdStyle(creep)"
+                        >
+                            <img src="/ghost.svg" alt="" />
+                        </div>
+                        <template v-for="(levelTile, index) in allTiles" :key="index">
+                            <Instruction
+                                v-if="levelTile.symbol && levelTile.name && levelTile.description"
+                                :symbol="levelTile.symbol as string"
+                                :name="levelTile.name as string"
+                                :description="levelTile.description as string"
+                                :x="levelTile.x"
+                                :y="levelTile.y"
+                                :state="
+                                    levelTile.name === 'DOOR' || levelTile.name === 'CALL'
+                                        ? null
+                                        : levelTile.state
+                                "
+                                :instructionClass="(levelTile.instructionClass as string) || 'A'"
+                                :outgoingDirections="
+                                    (levelTile.outgoingDirections as Direction[]) || undefined
+                                "
+                                unlocked
+                                :userPlaced="!birdIsLoaded && levelTile.userPlaced"
+                                :draggable="!birdIsLoaded && levelTile.userPlaced"
+                                @click="editPlaced(levelTile)"
+                                :highlighted="
+                                    highlightedSquareX === levelTile.x &&
+                                    highlightedSquareY === levelTile.y
+                                "
+                            />
+                        </template>
+                    </div>
+                </div>
+                <div v-if="!wikiMode" class="playback-controls">
+                    <button
+                        @click="resetButton"
+                        :disabled="!birdIsLoaded && !failure"
+                        :aria-label="$t('board.stop')"
+                        :title="$t('board.stop')"
+                    >
+                        <i class="bi-stop-fill" />
+                    </button>
+                    <button
+                        @click="stepButton"
+                        :disabled="playing"
+                        :aria-label="$t('board.step')"
+                        :title="$t('board.step')"
+                    >
+                        <i class="bi-skip-end-fill" /><span>{{
+                            pendingSteps || $t('board.step')
+                        }}</span>
+                    </button>
+                    <button
+                        class="action"
+                        @click="playButton"
+                        :aria-label="
+                            playing && activeMode === 'regular'
+                                ? $t('board.pause')
+                                : $t('board.playSpeed')
+                        "
                     >
                         <i
                             :class="
-                                sounds.muted.value ? 'bi-volume-mute-fill' : 'bi-volume-up-fill'
+                                playing && activeMode === 'regular'
+                                    ? 'bi-pause-fill'
+                                    : 'bi-play-fill'
+                            "
+                        />
+                        {{
+                            playing && activeMode === 'regular'
+                                ? $t('board.pause')
+                                : $t('board.playSpeed')
+                        }}
+                    </button>
+                    <button
+                        v-if="fastButtonUnlocked"
+                        @click="fastButton"
+                        :aria-pressed="activeMode === 'fast'"
+                        :aria-label="$t('board.fastSpeed')"
+                    >
+                        <i
+                            :class="
+                                activeMode === 'fast' ? 'bi-pause-fill' : 'bi-fast-forward-fill'
                             "
                         />
                     </button>
                     <button
-                        :disabled="birdIsLoaded || playing || userPlacedTiles.length === 0"
-                        class="control-btn delete-btn"
-                        @click="clearWithWarning"
-                        title="Clear Board"
+                        v-if="ultraFastButtonUnlocked"
+                        @click="ultraFastButton"
+                        :aria-pressed="activeMode === 'lightning'"
+                        :aria-label="$t('board.turboSpeed')"
                     >
-                        <i class="bi-trash" />
-                    </button>
-                    <div class="playback-controls">
-                        <button
-                            class="control-btn speed-btn"
-                            @click="resetButton"
-                            :disabled="!birdIsLoaded && !failure"
-                            title="Stop"
-                        >
-                            <i class="bi-stop-fill" />
-                        </button>
-                        <button
-                            class="control-btn speed-btn"
-                            @click="stepButton"
-                            :disabled="playing"
-                            :title="$t('board.step')"
-                            :aria-label="$t('board.step')"
-                        >
-                            <i class="bi-skip-end-fill" />
-                        </button>
-                        <button
-                            v-if="showPlayButton"
-                            class="control-btn speed-btn"
-                            :class="{ 'locked-button': !playButtonUnlocked }"
-                            @click="playButtonUnlocked ? playButton() : null"
-                            :aria-label="
-                                playing && activeMode === 'regular'
-                                    ? $t('board.pause')
-                                    : $t('board.playSpeed')
-                            "
-                            :title="
-                                playButtonUnlocked
-                                    ? playing && activeMode === 'regular'
-                                        ? 'Pause'
-                                        : 'Play'
-                                    : getSpeedTooltip('play', false)
-                            "
-                        >
-                            <i
-                                :class="
-                                    playing && activeMode === 'regular'
-                                        ? 'bi-pause-fill'
-                                        : 'bi-play-fill'
-                                "
-                            />
-                            <i v-if="!playButtonUnlocked" class="lock-icon bi-lock-fill" />
-                        </button>
-                        <button
-                            class="control-btn speed-btn"
-                            v-if="showFastButton"
-                            :class="{ 'locked-button': !fastButtonUnlocked }"
-                            @click="fastButtonUnlocked ? fastButton() : null"
-                            :disabled="
-                                !fastButtonUnlocked ||
-                                (playing && !multiplePlayButtons && activeMode !== 'fast')
-                            "
-                            :title="
-                                fastButtonUnlocked
-                                    ? playing && activeMode === 'fast'
-                                        ? 'Pause'
-                                        : 'Fast Forward'
-                                    : getSpeedTooltip('fast', false)
-                            "
-                        >
-                            <i
-                                :class="
-                                    playing && activeMode === 'fast'
-                                        ? 'bi-pause-fill'
-                                        : 'bi-skip-forward-fill'
-                                "
-                            />
-                            <i v-if="!fastButtonUnlocked" class="lock-icon bi-lock-fill" />
-                        </button>
-                        <button
-                            class="control-btn speed-btn"
-                            v-if="showUltraFastButton"
-                            :class="{ 'locked-button': !ultraFastButtonUnlocked }"
-                            @click="ultraFastButtonUnlocked ? ultraFastButton() : null"
-                            :disabled="
-                                !ultraFastButtonUnlocked ||
-                                (playing && !multiplePlayButtons && activeMode !== 'lightning')
-                            "
-                            :title="
-                                ultraFastButtonUnlocked
-                                    ? playing && activeMode === 'lightning'
-                                        ? 'Pause'
-                                        : 'Turbo'
-                                    : getSpeedTooltip('turbo', false)
-                            "
-                        >
-                            <i
-                                :class="
-                                    playing && activeMode === 'lightning'
-                                        ? 'bi-pause-fill'
-                                        : 'bi-lightning-fill'
-                                "
-                            />
-                            <i v-if="!ultraFastButtonUnlocked" class="lock-icon bi-lock-fill" />
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <div class="validation-panel" v-if="showValidationPanel">
-                <div class="test-cases-header" v-if="!wikiMode">
-                    <span class="label">
-                        <T textKey="board.testCases" />
-                    </span>
-                    <ul class="test-case-tabs">
-                        <li
-                            @click="selectTest(testCase)"
-                            v-for="(testCase, idx) in validation"
-                            :key="idx"
-                            :class="{
-                                selected: testCase === selectedTestCase,
-                                completed: idx in completedTestCases,
-                            }"
-                        >
-                            {{ idx + 1 }}
-                        </li>
-                    </ul>
-                </div>
-
-                <div class="test-case-details" v-if="selectedTestCase">
-                    <div class="io-group">
-                        <span class="label"> <T textKey="board.input" />: </span>
-                        <div class="stack-view">
-                            <template v-if="birdIsLoaded && originalInput.length > 0">
-                                <span
-                                    v-for="(val, idx) in originalInput"
-                                    :key="'in-orig' + idx"
-                                    class="stack-item"
-                                    :class="{
-                                        consumed: idx < originalInput.length - input.length,
-                                        'next-item': idx === originalInput.length - input.length,
-                                    }"
-                                    >{{ val }}</span
-                                >
-                            </template>
-                            <template v-else>
-                                <span
-                                    v-for="(val, idx) in selectedTestCase.input"
-                                    :key="'in-s' + idx"
-                                    class="stack-item"
-                                    >{{ val }}</span
-                                >
-                            </template>
-                        </div>
-                    </div>
-                    <div class="io-group" v-if="!wikiMode">
-                        <span class="label"> <T textKey="board.expected" />: </span>
-                        <div class="stack-view">
-                            <span
-                                v-for="(val, idx) in selectedTestCase.finalStack"
-                                :key="'out' + idx"
-                                class="stack-item"
-                                >{{ val }}</span
-                            >
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div v-if="!wikiMode" class="debug-tools">
-                <button
-                    :disabled="stepping || !frames.length"
-                    @click="rewind()"
-                    :title="$t('board.rewind')"
-                >
-                    <i class="bi-skip-start-fill" /> {{ $t('board.rewind') }}
-                </button>
-                <button :aria-pressed="marking" @click="marking = !marking">
-                    <i class="bi-record-circle" /> {{ $t('board.breakpoint') }}
-                    <b v-if="breakpoints.size">{{ breakpoints.size }}</b>
-                </button>
-                <button :aria-expanded="historyOpen" @click="historyOpen = !historyOpen">
-                    <i class="bi-clock-history" /> {{ $t('board.history') }} ·
-                    {{ failure ? (frames.at(-1)?.cycle ?? 0) + 1 : cyclesCount }}
-                </button>
-                <button
-                    v-if="breakpoints.size"
-                    @click="clearPoints"
-                    :title="$t('board.removePoints')"
-                    :aria-label="$t('board.removePoints')"
-                >
-                    <i class="bi-x-circle" />
-                </button>
-            </div>
-            <div
-                class="debug-note"
-                role="status"
-                v-if="failure || marking || pausedAt"
-                :class="{ failed: failure }"
-            >
-                {{
-                    failure?.message ||
-                    (marking ? $t('board.markHelp') : $t('board.pausedAt') + ' ' + pausedAt)
-                }}
-            </div>
-            <div v-if="historyOpen" class="flight-log">
-                <small>{{ $t('board.logHelp') }}</small>
-                <button
-                    v-for="(frame, i) in frames.slice().reverse()"
-                    :key="frame.cycle"
-                    :disabled="stepping"
-                    @click="rewind(frames.length - i - 1)"
-                >
-                    <b>#{{ frame.cycle + 1 }}</b>
-                    <span v-for="(bird, j) in frame.birds" :key="j"
-                        >{{ frame.actions[j] }} ({{ frame.positions[j] }}) · [{{
-                            bird.stack.slice().reverse().join(', ')
-                        }}]</span
-                    >
-                </button>
-            </div>
-            <div v-if="!wikiMode && birds.some((b) => b.stack.length)" class="live-stacks">
-                <div v-for="(bird, i) of birds" :key="i">
-                    <b>{{ $t('board.stack') }} {{ birds.length > 1 ? i + 1 : '' }}</b>
-                    <transition-group name="stackies">
-                        <span
-                            v-for="(v, j) in bird.stack.slice().reverse()"
-                            :key="bird.stack.length - j + ':' + v"
-                            >{{ v }}</span
-                        >
-                    </transition-group>
-                </div>
-            </div>
-            <div class="board-container">
-                <div v-if="showTapHint" class="tap-hint">
-                    <span class="mobile-hint"><T textKey="board.tapHint" /></span>
-                    <span class="desktop-hint"><T textKey="board.tapHintDesktop" /></span>
-                </div>
-                <div class="board" :style="boardStyle">
-                    <template v-if="!wikiMode">
-                        <template v-for="x in cols" :key="x">
-                            <div
-                                v-for="y in rows"
-                                :key="y"
-                                class="trace"
-                                :class="{
-                                    marking,
-                                    visited: trail.has(address(x, y)),
-                                    point: breakpoints.has(address(x, y)),
-                                    crash: failure?.cell === address(x, y),
-                                }"
-                                :style="{ gridColumn: x, gridRow: y }"
-                                @click.stop="togglePoint(x, y)"
-                            ></div>
-                        </template>
-                    </template>
-                    <template v-for="col in cols" :key="col">
-                        <div
-                            v-for="row in rows"
-                            :key="row"
-                            class="field"
-                            :class="{
-                                highlighted:
-                                    highlightedSquareX === col && highlightedSquareY === row,
-                            }"
-                            :style="{ 'grid-column': col, 'grid-row': row }"
-                            @drop="drop(col, row, $event)"
-                            @dragover="allowDrop"
-                            @dragleave="removeDrop"
-                            @click="handleFieldClick(col, row, $event)"
-                            @mouseenter="handleMouseEnter(col, row)"
-                            @mouseleave="handleMouseLeave"
-                        ></div>
-                    </template>
-                    <template v-if="birdIsLoaded">
-                        <div
-                            v-for="(bird, index) in birds"
-                            :key="index"
-                            class="field thebird"
-                            :class="bird.birdClasses"
-                            :style="birdStyle(bird)"
-                        >
-                            <transition-group name="stackies" class="stack" tag="ul">
-                                <li
-                                    v-for="(item, index) in bird.stack.slice(-3)"
-                                    :key="index + ':' + item"
-                                    class="field-style-F"
-                                >
-                                    {{ item }}
-                                </li>
-                            </transition-group>
-                            <img src="/pip.svg" alt="" :class="{ flap: bird.flappingImage }" />
-                        </div>
-                    </template>
-                    <div
-                        v-for="(creep, index) in loadedCreeps"
-                        :key="index"
-                        class="field creep"
-                        :class="creep.direction"
-                        :style="birdStyle(creep)"
-                    >
-                        <img src="/ghost.svg" alt="" />
-                    </div>
-                    <template v-for="(levelTile, index) in allTiles" :key="index">
-                        <Instruction
-                            v-if="levelTile.symbol && levelTile.name && levelTile.description"
-                            :symbol="levelTile.symbol as string"
-                            :name="levelTile.name as string"
-                            :description="levelTile.description as string"
-                            :x="levelTile.x"
-                            :y="levelTile.y"
-                            :state="
-                                levelTile.name === 'DOOR' || levelTile.name === 'CALL'
-                                    ? null
-                                    : levelTile.state
-                            "
-                            :instructionClass="(levelTile.instructionClass as string) || 'A'"
-                            :outgoingDirections="
-                                (levelTile.outgoingDirections as Direction[]) || undefined
-                            "
-                            unlocked
-                            :userPlaced="!birdIsLoaded && levelTile.userPlaced"
-                            :draggable="!birdIsLoaded && levelTile.userPlaced"
-                            :deleteMethod="() => deletePlacedInstruction(levelTile)"
-                            :highlighted="
-                                highlightedSquareX === levelTile.x &&
-                                highlightedSquareY === levelTile.y
+                        <i
+                            :class="
+                                activeMode === 'lightning' ? 'bi-pause-fill' : 'bi-lightning-fill'
                             "
                         />
-                    </template>
+                    </button>
                 </div>
-            </div>
+            </section>
         </main>
     </div>
 </template>
@@ -730,7 +721,7 @@ import { useStore, type LevelStats } from '../store'
 import { shallowRef, toRaw } from 'vue'
 import { useRouter } from 'vue-router'
 import Instruction from './Instruction.vue'
-import InstructionList from './InstructionList.vue'
+import SkyScene from './SkyScene.vue'
 import { useToast } from 'vue-toastification'
 import cloneDeep from 'lodash/cloneDeep'
 import { VueFinalModal } from 'vue-final-modal'
@@ -870,7 +861,7 @@ const activeMode = ref<'regular' | 'fast' | 'lightning' | null>(null)
 // Performance tracking
 const cyclesCount = ref(0)
 const maxBirdConcurrency = ref(0)
-const runInventory = ref<string[]>([])
+const runInventory = ref<string[]>(Object.keys(store.availableInstructionsMap))
 const goals = computed(() =>
     props.bestStats ? targetsFor(props.bestStats, props.targets ?? [], runInventory.value) : [],
 )
@@ -963,72 +954,16 @@ function selectTest(test: TestCase) {
     reset()
     selectedTestCase.value = test
 }
-const showTapHint = computed(() => {
-    return (
-        !props.wikiMode &&
-        props.name === '0002' &&
-        userPlacedTiles.value.length === 0 &&
-        !birdIsLoaded.value &&
-        !playing.value
-    )
-})
-
-const boardStyle = computed(() => {
-    const ratio = (props.cols || 7) / (props.rows || 7)
-
-    if (props.wikiMode) {
-        return {
-            'grid-template-columns': `repeat(${props.cols}, 1fr)`,
-            'grid-template-rows': `repeat(${props.rows}, 1fr)`,
-            'aspect-ratio': `${props.cols} / ${props.rows}`,
-            // Calculate width to maximize size within constraints:
-            // Max height is 350px, so max width is 350 * ratio.
-            // Also constrained by container width (100%).
-            width: `min(100%, ${350 * ratio}px)`,
-            'max-width': '100%',
-            // We don't strictly need max-height here because width + aspect-ratio controls it,
-            // but we keep it for safety.
-            'max-height': '350px',
-        }
-    }
-
-    return {
-        'grid-template-columns': `repeat(${props.cols}, minmax(0, 1fr))`,
-        'grid-template-rows': `repeat(${props.rows}, minmax(0, 1fr))`,
-        'aspect-ratio': `${props.cols} / ${props.rows}`,
-        width: '100%',
-        'max-width': `min(1000px, 100%, calc((100vh - 250px) * ${ratio}))`, // Increased space by reducing subtracted amount (was 350px)
-        'max-height': 'calc(100vh - 250px)', // Increased max-height
-    }
-})
-
+const boardStyle = computed(() => ({
+    'grid-template-columns': `repeat(${props.cols}, minmax(0,1fr))`,
+    'grid-template-rows': `repeat(${props.rows}, minmax(0,1fr))`,
+    'aspect-ratio': `${props.cols}/${props.rows}`,
+    '--ratio': props.cols / props.rows,
+    '--travel':
+        (activeMode.value === 'lightning' ? 0 : playing.value ? speed.value * 0.82 : 68) + 'ms',
+}))
 const ultraFastButtonUnlocked = computed(() => store.availableSpeeds.includes('turbo'))
 const fastButtonUnlocked = computed(() => store.availableSpeeds.includes('fast'))
-const playButtonUnlocked = computed(() => store.availableSpeeds.includes('play'))
-const multiplePlayButtons = computed(
-    () => fastButtonUnlocked.value || ultraFastButtonUnlocked.value,
-)
-
-// Determine which speed buttons to show
-const showPlayButton = computed(() => playButtonUnlocked.value || !fastButtonUnlocked.value)
-const showFastButton = computed(
-    () => fastButtonUnlocked.value || (playButtonUnlocked.value && !ultraFastButtonUnlocked.value),
-)
-const showUltraFastButton = computed(
-    () => ultraFastButtonUnlocked.value || fastButtonUnlocked.value,
-)
-
-// Get the level that unlocks each speed
-const speedUnlockLevel = computed(() => {
-    const levels: Record<string, string> = {}
-    for (const level of Object.values(store.levels)) {
-        if (level.unlocksSpeed) {
-            levels[level.unlocksSpeed] = level.name || ''
-        }
-    }
-    return levels
-})
-
 // Get user's saved stats from localStorage for this level
 const savedStats = computed(() => {
     if (!props.name) return null
@@ -1061,18 +996,6 @@ const getConcurrencyPercentage = (value: number) => {
     const max = Math.max(...values)
     if (max === 0) return 100 // Avoid division by zero
     return (value / max) * 100
-}
-
-// Generate tooltip for locked speeds
-const getSpeedTooltip = (speed: 'play' | 'fast' | 'turbo', isUnlocked: boolean) => {
-    if (isUnlocked) {
-        return speed === 'play' ? 'Play' : speed === 'fast' ? 'Fast Forward' : 'Turbo'
-    }
-    const levelName = speedUnlockLevel.value[speed]
-    if (levelName) {
-        return `Unlocks at level ${levelName}`
-    }
-    return 'Locked'
 }
 
 const showValidationPanel = computed(() => {
@@ -1135,15 +1058,59 @@ const isFieldEmpty = (x: number, y: number): boolean => {
     return true
 }
 
-const handleFieldClick = (x: number, y: number, event: MouseEvent) => {
-    event.preventDefault()
-    event.stopPropagation()
-    if (birdIsLoaded.value) {
+const boardElement = ref<HTMLElement | null>(null)
+const brush = ref('')
+function chooseBrush(code?: string) {
+    marking.value = false
+    brush.value = code && brush.value !== code ? code : ''
+}
+function editPlaced(tile: Tile) {
+    if (!tile.userPlaced || birdIsLoaded.value || stepping.value || props.wikiMode) return
+    if (brush.value && brush.value !== 'erase' && brush.value !== tile.name) {
+        const op = store.availableInstructionsMap[brush.value]
+        if (!op) return
+        const index = userPlacedTiles.value.indexOf(tile)
+        if (index < 0) return
+        userPlacedTiles.value.splice(index, 1, {
+            ...op,
+            x: tile.x,
+            y: tile.y,
+            userPlaced: true,
+            state: null,
+        } as Tile)
+        sounds.playSoundBlockPlace()
+        completedTestCases.value = {}
+        saveBoardToLocalStorage()
+    } else {
+        deletePlacedInstruction(tile)
+    }
+}
+function useField(x: number, y: number) {
+    if (props.wikiMode || birdIsLoaded.value || stepping.value) return
+    if (marking.value) {
+        togglePoint(x, y)
         return
     }
-    if (isFieldEmpty(x, y)) {
-        openBlockSelectionModal(x, y)
+    const existing = userPlacedTiles.value.find((t) => t.x === x && t.y === y)
+    if (existing) {
+        editPlaced(existing)
+        return
     }
+    if (!isFieldEmpty(x, y) || brush.value === 'erase' || !store.availableInstructions.length)
+        return
+    const op = store.availableInstructionsMap[brush.value]
+    if (!op) {
+        openBlockSelectionModal(x, y)
+        return
+    }
+    selectedFieldX.value = x
+    selectedFieldY.value = y
+    selectBlock(op)
+}
+function handleFieldClick(x: number, y: number, event: MouseEvent) {
+    event.preventDefault()
+    event.stopPropagation()
+    useField(x, y)
 }
 
 const openBlockSelectionModal = (x: number, y: number) => {
@@ -1155,6 +1122,7 @@ const openBlockSelectionModal = (x: number, y: number) => {
 }
 
 const handleMouseEnter = (x: number, y: number) => {
+    if (props.wikiMode || birdIsLoaded.value) return
     // Ignore mouse events immediately after closing modal to prevent override
     if (modalJustClosed.value) {
         return
@@ -1208,6 +1176,7 @@ const moveHighlight = (direction: 'up' | 'down' | 'left' | 'right') => {
     highlightedSquareX.value = x
     highlightedSquareY.value = y
     highlightSource.value = 'keyboard'
+    boardElement.value?.focus({ preventScroll: true })
 }
 
 const handleKeyboardNavigation = (event: KeyboardEvent) => {
@@ -1242,18 +1211,7 @@ const handleKeyboardNavigation = (event: KeyboardEvent) => {
         case 'Enter':
             event.preventDefault()
             if (highlightedSquareX.value !== null && highlightedSquareY.value !== null) {
-                // Check if there's a deletable block at this position
-                const deletableTile = userPlacedTiles.value.find(
-                    (tile) =>
-                        tile.x === highlightedSquareX.value &&
-                        tile.y === highlightedSquareY.value &&
-                        tile.userPlaced,
-                )
-                if (deletableTile) {
-                    deletePlacedInstruction(deletableTile)
-                } else if (isFieldEmpty(highlightedSquareX.value, highlightedSquareY.value)) {
-                    openBlockSelectionModal(highlightedSquareX.value, highlightedSquareY.value)
-                }
+                useField(highlightedSquareX.value, highlightedSquareY.value)
             }
             break
         case 'Delete':
@@ -1330,9 +1288,7 @@ const handleModalInputKeyboard = (event: KeyboardEvent) => {
 }
 
 const handleModalKeyboard = (event: KeyboardEvent) => {
-    if (!showBlockSelectionModal.value) {
-        return
-    }
+    if (!showBlockSelectionModal.value || (event.target as HTMLElement).closest('button')) return
 
     const filtered = filteredInstructionsForSelection.value
     if (filtered.length === 0) {
@@ -1425,15 +1381,7 @@ const closeBlockSelectionModal = () => {
     selectedFieldX.value = null
     selectedFieldY.value = null
     blockSearchQuery.value = ''
-    // Restore highlight after closing modal, maintaining keyboard navigation
-    if (highlightedSquareX.value === null || highlightedSquareY.value === null) {
-        highlightedSquareX.value = 1
-        highlightedSquareY.value = 1
-        highlightSource.value = 'keyboard'
-    } else {
-        // Ensure keyboard navigation is maintained
-        highlightSource.value = 'keyboard'
-    }
+    if (highlightSource.value !== 'keyboard') handleMouseLeave()
     // Prevent mouse events from overriding for a short period
     modalJustClosed.value = true
     setTimeout(() => {
@@ -1529,6 +1477,7 @@ const handleEscapeKey = (event: KeyboardEvent) => {
     }
     if (event.key === 'Escape') {
         marking.value = false
+        brush.value = ''
         if (showBlockSelectionModal.value) {
             closeBlockSelectionModal()
         }
@@ -1621,6 +1570,14 @@ const toggleLevelCompleteDevMode = () => {
 }
 
 const birdStyle = (entity: Bird | Creep) => {
+    if ('stack' in entity) {
+        return {
+            gridColumn: 1,
+            gridRow: 1,
+            display: 'grid',
+            translate: `calc(${(entity.x ?? 1) - 1} * (100% + var(--gap))) calc(${(entity.y ?? 1) - 1} * (100% + var(--gap)))`,
+        }
+    }
     return {
         'grid-column': entity.x ?? undefined,
         'grid-row': entity.y ?? undefined,
@@ -1635,7 +1592,10 @@ const drop = (x: number, y: number, event: DragEvent) => {
     }
     const target = event.target as HTMLElement
     target.classList.remove('droppable')
-    if (!event.dataTransfer) return
+    if (!event.dataTransfer || !isFieldEmpty(x, y) || stepping.value || props.wikiMode) return
+    const instructionCode = event.dataTransfer.getData('text')
+    const instruction = store.availableInstructionsMap[instructionCode]
+    if (!instruction) return
 
     const deleteX = parseInt(event.dataTransfer.getData('deleteX'))
     const deleteY = parseInt(event.dataTransfer.getData('deleteY'))
@@ -1645,8 +1605,6 @@ const drop = (x: number, y: number, event: DragEvent) => {
         )
         sounds.playSoundBlockMove()
     }
-    const instructionCode = event.dataTransfer.getData('text')
-    const instruction = store.instructions[instructionCode]
     if (instruction && instruction.symbol && instruction.name && instruction.description) {
         userPlacedTiles.value.push({
             ...instruction,
@@ -1679,6 +1637,7 @@ const deletePlacedInstruction = (placedInstruction: Tile) => {
     if (birdIsLoaded.value) {
         return
     }
+    sounds.playSoundBlockRemove()
     userPlacedTiles.value = userPlacedTiles.value.filter((item) => item !== placedInstruction)
     completedTestCases.value = {}
     saveBoardToLocalStorage()
@@ -1703,14 +1662,14 @@ const moveBird = (bird: Bird, distance = 1): Promise<void> | void => {
     // Check for wall
     for (const tile of allTiles.value) {
         if (tile.name === 'DOOR' && !tile.state && tile.x === newX && tile.y === newY) {
-            return dieBird('errors.lockedDoor', bird)
+            return dieBird('errors.lockedDoor', bird, undefined, address(newX, newY))
         }
         if (tile.name === 'BLCK' && tile.x === newX && tile.y === newY) {
             // Bird stays at current position (last valid square before wall)
             // Don't move the bird, just update visual state and die
             bird.birdClasses.length = 0
             bird.birdClasses.push(toRaw(bird.direction))
-            return dieBird('errors.hitWall', bird)
+            return dieBird('errors.hitWall', bird, undefined, address(newX, newY))
         }
     }
 
@@ -1728,7 +1687,12 @@ const moveBird = (bird: Bird, distance = 1): Promise<void> | void => {
     }
 }
 
-const dieBird = async (message: string, bird: Bird, params?: Record<string, string | number>) => {
+const dieBird = async (
+    message: string,
+    bird: Bird,
+    params?: Record<string, string | number>,
+    cell = birdCell(bird),
+) => {
     if (disposed || stopping) return
     shouldStopPlaying.value = true
     pendingSteps.value = 0
@@ -1741,7 +1705,7 @@ const dieBird = async (message: string, bird: Bird, params?: Record<string, stri
         const $tr = instance?.proxy?.$tr
         const translatedMessage =
             $tr && params ? $tr(message, params) : $tr ? $tr(message) : message
-        failure.value = { cell: birdCell(bird), message: translatedMessage }
+        failure.value = { cell, message: translatedMessage }
     }
     reset(false, true)
 
@@ -2027,6 +1991,7 @@ const reset = (keepStats = false, keepFailure = false) => {
     if (!keepStats && !keepFailure) clearTrace()
     loadedCreeps.value = cloneDeep(props.creeps)
     for (const tile of userPlacedTiles.value) {
+        delete tile.initialWait
         tile.state = null
     }
     loadedLevelTiles.value = cloneDeep(props.levelTiles || [])
@@ -2119,7 +2084,15 @@ const initializeLevel = () => {
         localStorage.removeItem(props.name)
     }
     for (const tile of userPlacedTilesData) {
-        const instruction = store.instructions[tile.code]
+        const instruction = store.availableInstructionsMap[tile.code]
+        if (
+            !isFieldEmpty(tile.x, tile.y) ||
+            tile.x < 1 ||
+            tile.x > props.cols ||
+            tile.y < 1 ||
+            tile.y > props.rows
+        )
+            continue
         if (instruction && instruction.symbol && instruction.name && instruction.description) {
             userPlacedTiles.value.push({
                 ...instruction,
@@ -2199,403 +2172,504 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-/* Layout */
 .game-layout {
+    position: relative;
+    min-height: 100dvh;
+    background: #f5fbff;
+    padding: 22px clamp(14px, 4vw, 70px) 28px;
+}
+.game-layout > .sky {
+    height: clamp(320px, 58vh, 560px);
+    opacity: 0.7;
+}
+.game-header,
+.options,
+.playback-controls,
+.tool-header,
+.home-button,
+.playback-controls button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.game-header {
+    position: relative;
+    justify-content: space-between;
+    margin: 0 auto 26px;
+    max-width: 1190px;
+}
+.game-header button,
+.tool-header button,
+.playback-controls button:not(.action) {
+    background: white;
+    box-shadow: 0 4px #3982af30;
+    font: 600 17px var(--display);
+    min-height: 44px;
+}
+.game-header button:hover,
+.playback-controls button:not(:disabled):hover {
+    translate: 0 -2px;
+}
+.options button,
+.tool-header button {
+    width: 44px;
+    padding: 0;
+    font-size: 21px;
+}
+.options button:first-child {
+    color: #b55c02;
+}
+.mission {
+    text-align: center;
+}
+.mission h1 {
+    font-size: clamp(24px, 2.4vw, 34px);
+    margin: 0;
+}
+.mission h1 span {
+    display: inline-block;
+    font: 800 15px var(--font-main);
+    background: #ffffffa8;
+    padding: 4px 11px;
+    border-radius: 20px;
+    vertical-align: middle;
+}
+.mission p {
+    margin: 5px auto 0;
+    max-width: 640px;
+    line-height: 1.4;
+    font-weight: 700;
+}
+.game-main {
+    position: relative;
     display: grid;
-    grid-template-columns: 280px 1fr;
-    height: 100vh;
-    overflow: hidden;
+    grid-template-columns: minmax(0, 1fr) min(51vw, max(360px, calc(100dvh - 219px)), 690px) minmax(
+            0,
+            1fr
+        );
+    grid-template-areas: 'tools stage instruments';
+    align-items: start;
+    gap: clamp(20px, 3vw, 52px);
+    max-width: 1230px;
+    margin: auto;
 }
-
-.game-layout.wiki-mode {
-    grid-template-columns: 1fr;
-    height: auto;
-    overflow: visible;
+.tools,
+.instruments {
+    min-width: 0;
+    display: grid;
+    gap: 15px;
+    margin-top: 24px;
     width: 100%;
+    max-width: 265px;
 }
-
-.mobile-only {
-    display: none;
+.tools {
+    grid-area: tools;
+    justify-self: end;
 }
-
-@media (max-width: 768px) {
-    .mobile-only {
-        display: block;
+.instruments {
+    grid-area: instruments;
+}
+.tool-header {
+    justify-content: space-between;
+}
+.tool-header h3,
+.welcome b {
+    font: 600 23px var(--display);
+    margin: 0;
+}
+.tool-header h3 i,
+.targets i {
+    color: #2676be;
+}
+.tool-header button {
+    min-height: 38px;
+    height: 38px;
+    width: 38px;
+    font-size: 17px;
+}
+.palette {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(58px, 1fr));
+    gap: 12px;
+    max-height: 58dvh;
+    overflow: auto;
+    padding: 7px;
+    margin: -7px;
+}
+.palette button {
+    padding: 0;
+    aspect-ratio: 1;
+    border-radius: 22%;
+    max-width: 76px;
+    background: none;
+}
+.palette button[aria-pressed='true'] {
+    outline: 3px solid #2369da;
+    outline-offset: 3px;
+}
+.palette .eraser {
+    color: #597995;
+    background: #ffffffad;
+    border: 2px dashed #85b5d5;
+    font-size: 24px;
+}
+.palette .eraser[aria-pressed='true'] {
+    background: #fee4df;
+    color: #b8382a;
+}
+.tool-hint,
+.welcome p {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.48;
+    margin: 0;
+    color: #335e7e;
+}
+.welcome {
+    display: grid;
+    gap: 8px;
+    text-align: center;
+    padding: 12px;
+}
+.welcome img {
+    width: 74%;
+    margin: auto;
+}
+.tools .dev {
+    background: none;
+    color: #335e7e;
+    opacity: 0.7;
+    font-size: 11px;
+    padding: 4px;
+}
+.stage {
+    grid-area: stage;
+    min-width: 0;
+    position: relative;
+}
+.hint-panel {
+    padding: 10px 16px;
+    margin-bottom: 12px;
+    border-radius: 16px;
+    background: #fff3be;
+    color: #765119;
+    font-weight: 800;
+}
+.playback-controls {
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 24px;
+}
+.playback-controls button {
+    gap: 6px;
+    min-width: 44px;
+    justify-content: center;
+}
+.playback-controls i {
+    line-height: 1;
+    font-size: 23px;
+}
+.playback-controls .action {
+    padding: 12px 25px;
+    min-width: 136px;
+}
+.playback-controls button[aria-pressed='true'] {
+    background: #185cca;
+    color: white;
+}
+.instruments .debug-tools {
+    display: grid;
+    gap: 8px;
+    justify-content: stretch;
+    margin: 0;
+}
+.instruments .debug-tools button,
+.targets {
+    padding: 12px 16px;
+    box-shadow: 0 3px #3982af20;
+    border-radius: 16px;
+    font-weight: 800;
+    font-size: 15px;
+    text-align: left;
+}
+.debug-tools button i {
+    margin-right: 5px;
+}
+.targets {
+    background: #ffffffba;
+    display: grid;
+    gap: 6px;
+    color: #3f6882;
+}
+.targets b {
+    font: 600 18px var(--display);
+    color: var(--heading-color);
+}
+.instruments .validation-panel {
+    padding: 12px;
+    min-width: 0;
+    margin: 0;
+}
+.instruments .test-cases-header,
+.instruments .io-group {
+    flex-wrap: wrap;
+    font-size: 14px;
+    gap: 4px;
+}
+.instruments .test-case-tabs {
+    flex-wrap: wrap;
+    gap: 3px;
+}
+.instruments .test-case-tabs li {
+    padding: 3px 7px;
+    border-radius: 8px;
+}
+.instruments .test-case-tabs li.completed {
+    background: #a5f2d4;
+    color: #104736;
+    border: none;
+    animation: tick 0.4s;
+}
+@keyframes tick {
+    50% {
+        scale: 1.24;
     }
-
-    .game-layout {
-        grid-template-columns: 1fr;
-        height: 100vh;
+}
+.instruments .stack-item {
+    padding: 2px 6px;
+}
+.instruments .io-group .label {
+    width: auto;
+}
+.instruments .flight-log {
+    max-height: 24dvh;
+}
+.instruments .live-stacks {
+    max-height: 150px;
+    overflow: auto;
+}
+.board {
+    --gap: clamp(5px, 0.72vw, 12px);
+    --spacing-md: var(--gap);
+    display: grid;
+    isolation: isolate;
+    position: relative;
+    width: 100%;
+    margin: auto;
+    min-width: 0;
+    gap: var(--gap);
+    background: #87bdda;
+    padding: calc(var(--gap) * 1.5);
+    border: 4px solid white;
+    box-shadow:
+        0 7px #639cbc,
+        0 16px 30px #22557e24,
+        inset 0 3px #679fbd;
+    border-radius: 5.5%;
+}
+.field {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
+    border-radius: 21%;
+    background: #e5f6ff;
+    box-shadow: inset 0 3px #4785b238;
+    cursor: pointer;
+}
+.field.highlighted,
+.field.droppable {
+    box-shadow: inset 0 0 0 3px #2874e4;
+    background: white;
+}
+.field.thebird,
+.field.creep {
+    box-shadow: none;
+    border: 0;
+}
+.wiki-mode {
+    min-height: 0;
+    background: none;
+    padding: 0;
+}
+.wiki-mode .game-main {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+}
+.wiki-mode .stage,
+.wiki-mode .instruments {
+    width: 100%;
+    margin: 0;
+    max-width: none;
+}
+.wiki-mode .board {
+    --gap: 5px;
+    max-width: calc(300px * var(--ratio));
+    pointer-events: none;
+    border-radius: 16px;
+}
+.wiki-mode .validation-panel {
+    background: none;
+    box-shadow: none;
+}
+@media (max-width: 930px) {
+    .game-layout:not(.wiki-mode) {
+        padding: 15px 14px 28px;
     }
-
-    .game-sidebar {
-        display: none !important;
-    }
-
-    .game-main {
-        padding: 10px;
-        padding-bottom: 90px; /* Space for fixed controls */
-    }
-
     .game-header {
-        flex-direction: column;
-        gap: 10px;
-        padding: 10px;
-        margin-bottom: 10px;
+        gap: 8px;
+        margin-bottom: 16px;
     }
-
-    .game-header .level-info {
+    .game-header .home-button {
+        padding: 0 12px;
+    }
+    .home-button span,
+    .tools .dev {
+        display: none;
+    }
+    .game-header .options {
+        gap: 6px;
+    }
+    .game-header .options button,
+    .game-header .home-button {
+        min-height: 36px;
+        width: 36px;
+        border-radius: 12px;
+        font-size: 16px;
+        justify-content: center;
+    }
+    .mission h1 {
+        font-size: 21px;
+    }
+    .mission h1 span {
+        font-size: 11px;
+        padding: 3px 6px;
+    }
+    .mission p {
+        font-size: 14px;
+    }
+    .game-main {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: 'stage' 'tools' 'instruments';
+        max-width: min(100%, max(380px, 100dvh - 280px), 590px);
+        gap: 18px;
+    }
+    .tools,
+    .instruments {
+        margin: 0;
+        max-width: none;
+    }
+    .tools {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .tool-header h3,
+    .welcome img,
+    .welcome b,
+    .tool-hint {
+        display: none;
+    }
+    .tool-header {
+        order: 1;
+    }
+    .palette {
+        display: flex;
+        flex: 1;
+        padding: 7px;
+        gap: 10px;
+    }
+    .palette button {
+        flex: 0 0 clamp(49px, 14vw, 62px);
+    }
+    .palette .eraser {
+        font-size: 18px;
+    }
+    .playback-controls {
+        gap: 8px;
+        margin-top: 18px;
+    }
+    .playback-controls button:not(.action) {
+        padding: 9px;
+    }
+    .playback-controls .action {
+        min-width: 98px;
+        padding: 9px 14px;
+        font-size: 18px;
+        border-radius: 14px;
+    }
+    .playback-controls button span {
+        display: none;
+    }
+    .instruments .debug-tools {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+    .instruments .debug-tools button {
+        padding: 9px;
+        font-size: 13px;
+        border-radius: 12px;
+    }
+    .instruments .debug-tools i {
+        margin: 0;
+    }
+    .instruments {
+        gap: 8px;
+    }
+    .instruments .targets {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        background: transparent;
+        box-shadow: none;
+        font-size: 13px;
+    }
+    .instruments .targets b {
+        font-size: 15px;
+    }
+    .instruments .validation-panel {
+        order: -2;
+    }
+    .live-stacks {
+        order: -1;
+    }
+    .welcome {
+        padding: 0;
         width: 100%;
     }
-
-    /* Move controls to bottom */
-    .game-controls {
-        position: fixed;
-        bottom: 20px;
-        left: 50%;
-        transform: translateX(-50%);
-        background: white;
-        padding: 8px 16px;
-        border-radius: 50px;
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
-        z-index: 1000;
-        width: auto;
-        justify-content: center;
-        border: 1px solid rgba(0, 0, 0, 0.05);
+    .board {
+        border-width: 3px;
     }
-
-    .board-container {
-        padding: 5px 0;
-        align-items: center;
-        height: auto;
-        flex-grow: 1;
-    }
-
-    /* Clever compact validation panel */
-    .validation-panel {
-        margin: 0 0 10px 0;
-        padding: 8px 12px;
-        border-radius: var(--radius-sm);
-    }
-
-    .test-cases-header {
-        margin-bottom: 5px;
-        padding-bottom: 5px;
-        overflow-x: auto;
-        white-space: nowrap;
-    }
-
-    .test-case-tabs li {
-        padding: 2px 8px;
-        font-size: 0.85rem;
-    }
-
-    .test-case-details {
-        font-size: 0.85rem;
-        gap: 5px;
-    }
-
-    .io-group {
-        flex-wrap: wrap;
-    }
-
-    .io-group .label {
-        width: auto;
-        margin-right: 5px;
-    }
-
-    .stack-item {
-        padding: 2px 6px;
-        font-size: 0.8rem;
-    }
-
-    /* Make delete button larger on mobile */
-    :deep(button.delete) {
-        width: 30px;
-        height: 30px;
-        max-width: none;
-        max-height: none;
-        font-size: 16px;
-        right: -10px;
-        top: -10px;
-        background: white;
-        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
-    }
-
-    .level-info {
+}
+@media (max-width: 480px) {
+    .game-header {
         display: grid;
-        grid-template-columns: min-content 1fr;
-        grid-template-areas:
-            'back title'
-            'back desc';
-        align-items: center;
-        column-gap: 10px;
+        grid-template-columns: 40px 1fr auto;
+        align-items: start;
     }
-    .back-btn.mobile-only {
-        grid-area: back;
+    .mission {
+        display: contents;
     }
-    .level-info h1 {
-        grid-area: title;
+    .mission h1 {
+        grid-area: 1/2;
+        align-self: center;
+        text-align: left;
+        font-size: 18px;
     }
-    .level-desc {
-        grid-area: desc;
+    .mission p {
+        grid-area: 2/1/3/4;
+        margin: 0 auto;
+    }
+    .options {
+        grid-area: 1/3;
     }
 }
-
-.game-sidebar {
-    background-color: #f0ece6;
-    border-right: 1px solid #d4cbbd;
-    display: flex;
-    flex-direction: column;
-    padding: 15px;
-    overflow-y: auto;
-    overflow-x: hidden;
-    min-width: 0;
-}
-
-.game-main {
-    display: flex;
-    flex-direction: column;
-    padding: 20px;
-    padding-bottom: 0px;
-    overflow-y: auto;
-    overflow-x: hidden;
-    background-color: var(--bg-color);
-    min-width: 0;
-    position: relative;
-    isolation: isolate;
-    /* Create stacking context without z-index */
-}
-
-.wiki-mode .game-main {
-    padding: 0;
-    overflow: visible;
-    background: transparent;
-}
-
-/* Sidebar */
-.sidebar-header {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-    margin-bottom: 10px;
-}
-
-.sidebar-header h3 {
-    margin: 0;
-    line-height: 1;
-}
-
-.back-btn {
-    padding: 5px 10px;
-    font-size: 1.2rem;
-    background: transparent;
-    border: 1px solid transparent;
-}
-
-.back-btn:hover {
-    background: rgba(0, 0, 0, 0.05);
-    border-color: #ccc;
-}
-
-.instruction-hint {
-    font-size: 0.85rem;
-    color: var(--text-light);
-    margin-bottom: 15px;
-}
-
-.sidebar-content {
-    flex-grow: 1;
-    overflow-y: auto;
-}
-
-/* Main Content Header */
-.game-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 20px;
-    background: white;
-    padding: 15px;
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-sm);
-}
-
-.level-info h1 {
-    font-size: 1.5rem;
-    margin: 0;
-    text-align: left;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.level-id {
-    background: var(--secondary-color);
-    color: white;
-    font-family: var(--font-mono);
-    padding: 2px 8px;
-    border-radius: 4px;
-    font-size: 1rem;
-}
-
-.hint-btn {
-    background: var(--accent-blue);
-    color: white;
-    border: none;
-    border-radius: 50%;
-    width: 28px;
-    height: 28px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    font-size: 1.1rem;
-    margin-left: 10px;
-    transition: all 0.2s;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    flex-shrink: 0;
-    padding: 0;
-    line-height: 1;
-}
-
-.hint-btn:hover {
-    transform: scale(1.1);
-    background: var(--primary-color);
-}
-
-.level-desc {
-    margin: 5px 0 0 0;
-    color: var(--text-light);
-}
-
-.hint-panel {
-    margin-top: 10px;
-    background: #e1f5fe;
-    border-left: 4px solid var(--accent-blue);
-    border-radius: 4px;
-    overflow: hidden;
-}
-
-.hint-content {
-    padding: 10px 15px;
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    font-size: 0.95rem;
-    color: #0277bd;
-}
-
-.hint-content i {
-    font-size: 1.1rem;
-    margin-top: 2px;
-}
-
-.fade-enter-active,
-.fade-leave-active {
-    transition:
-        opacity 0.3s ease,
-        transform 0.3s ease,
-        max-height 0.3s ease;
-    max-height: 100px;
-}
-
-.fade-enter-from,
-.fade-leave-to {
-    opacity: 0;
-    transform: translateY(-5px);
-    max-height: 0;
-}
-
-/* Controls */
-.game-controls {
-    display: flex;
-    gap: 15px;
-    align-items: center;
-}
-
-.playback-controls {
-    display: flex;
-    background: #f0f0f0;
-    border-radius: var(--radius-sm);
-    padding: 4px;
-    gap: 6px;
-}
-
-.control-btn {
-    background: white;
-    border: 1px solid #ddd;
-    border-radius: var(--radius-sm);
-    padding: 8px 12px;
-    font-size: 1.2rem;
-    color: #555;
-    transition: all 0.2s;
-}
-
-.control-btn:hover:not(:disabled) {
-    background: #f8f8f8;
-    color: var(--primary-color);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
-    border-color: var(--primary-color);
-}
-
-.control-btn.delete-btn {
-    color: var(--danger-color);
-}
-
-.control-btn.delete-btn:hover {
-    background: #fee2e2;
-}
-
-.control-btn.speed-btn:not(.locked-button) {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    color: white;
-    border: none;
-    box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
-}
-
-.control-btn.speed-btn:not(.locked-button):hover:not(:disabled) {
-    background: linear-gradient(135deg, #7c8ff0 0%, #8b5bb8 100%);
-    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
-    transform: translateY(-1px);
-}
-
-.control-btn.locked-button {
-    position: relative;
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-.control-btn.locked-button:hover {
-    background: white;
-    color: #555;
-    border-color: #ddd;
-    transform: none;
-}
-
-.control-btn.speed-btn.locked-button {
-    background: #e5e7eb;
-    color: #9ca3af;
-    border: 1px solid #d1d5db;
-}
-
-.control-btn.speed-btn.locked-button:hover {
-    background: #e5e7eb;
-    color: #9ca3af;
-    border-color: #d1d5db;
-}
-
-.lock-icon {
-    position: absolute;
-    bottom: -2px;
-    right: -2px;
-    font-size: 0.7rem;
-    background: rgba(0, 0, 0, 0.7);
-    color: white;
-    padding: 2px 3px;
-    border-radius: 3px;
-}
-
 /* Validation Panel */
 .validation-panel {
     background: white;
@@ -2690,133 +2764,6 @@ onBeforeUnmount(() => {
     box-shadow: 0 0 8px rgba(0, 123, 255, 0.5);
 }
 
-/* Board */
-.board-container {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    overflow: visible;
-    padding: 20px;
-    width: 100%;
-    min-width: 0;
-}
-
-.tap-hint {
-    background: var(--accent-blue);
-    color: white;
-    padding: 10px 20px;
-    border-radius: 30px;
-    margin-bottom: 15px;
-    font-weight: bold;
-    box-shadow: 0 4px 10px rgba(0, 123, 255, 0.3);
-    animation: bounce 2s infinite;
-    z-index: 100;
-}
-
-.tap-hint .mobile-hint {
-    display: inline;
-}
-
-.tap-hint .desktop-hint {
-    display: none;
-}
-
-@media (min-width: 768px) {
-    .tap-hint .mobile-hint {
-        display: none;
-    }
-
-    .tap-hint .desktop-hint {
-        display: inline;
-    }
-}
-
-@keyframes bounce {
-    0%,
-    20%,
-    50%,
-    80%,
-    100% {
-        transform: translateY(0);
-    }
-    40% {
-        transform: translateY(-10px);
-    }
-    60% {
-        transform: translateY(-5px);
-    }
-}
-
-.wiki-mode .board-container {
-    padding: 0;
-}
-
-.board {
-    display: grid;
-    border-radius: 6px;
-    gap: var(--spacing-md);
-    background-color: var(--board-bg);
-    padding: var(--spacing-md);
-    box-shadow: var(--shadow-lg);
-    position: relative;
-    min-width: 200px;
-    margin: 0 auto 20px auto;
-    z-index: 10;
-}
-
-.wiki-mode .board {
-    box-shadow: none;
-    margin: 0 auto;
-}
-
-.field {
-    display: grid;
-    border-radius: 3px;
-    justify-content: center;
-    align-items: center;
-    background-color: #eee4da;
-    /* Keeping as requested */
-    z-index: 4;
-    opacity: 0.4;
-    width: 100%;
-    height: 100%;
-    transition:
-        opacity 0.2s,
-        border-color 0.2s,
-        box-shadow 0.2s;
-    border: 2px solid transparent;
-    position: relative;
-}
-
-.field:hover {
-    opacity: 0.6;
-    border-color: rgba(0, 123, 255, 0.3);
-}
-
-.field.highlighted {
-    opacity: 0.8;
-    border: 4px solid #0066ff;
-    box-shadow:
-        0 0 0 3px rgba(0, 102, 255, 0.4),
-        0 0 15px rgba(0, 102, 255, 0.6),
-        inset 0 0 10px rgba(0, 102, 255, 0.2);
-    z-index: 5;
-}
-
-.field.highlighted::before {
-    content: '';
-    position: absolute;
-    top: -4px;
-    left: -4px;
-    right: -4px;
-    bottom: -4px;
-    border-radius: 3px;
-    background: rgba(0, 102, 255, 0.15);
-    z-index: -1;
-    pointer-events: none;
-}
-
 /* Bird and entities styling (preserved) */
 .thebird {
     display: none;
@@ -2824,7 +2771,8 @@ onBeforeUnmount(() => {
     position: relative;
     opacity: 1;
     background: none;
-    z-index: 1000;
+    z-index: 70;
+    transition: translate var(--travel) linear;
     width: 100%;
     height: 100%;
     user-select: none;
@@ -2846,6 +2794,8 @@ onBeforeUnmount(() => {
 .thebird img {
     width: 100%;
     height: 100%;
+    position: absolute;
+    object-fit: contain;
 }
 
 .thebird img.flap {
@@ -2973,6 +2923,16 @@ onBeforeUnmount(() => {
     }
 }
 
+.thebird.jumping {
+    transition: none;
+}
+.thebird:has(.stack li) .stack {
+    max-height: 50px;
+    overflow: auto;
+}
+.thebird .stack:empty {
+    display: none;
+}
 /* Stack visualization on bird */
 .stack {
     position: absolute;
@@ -3488,7 +3448,7 @@ onBeforeUnmount(() => {
 .trace.crash::after {
     content: '';
     position: absolute;
-    inset: 42%;
+    inset: 72% 42% 12%;
     background: #4379f3;
     border-radius: 100%;
     box-shadow: 0 0 0 3px #fff9;
@@ -3521,5 +3481,36 @@ onBeforeUnmount(() => {
 .live-stacks span:first-of-type {
     background: #1954ca;
     color: white;
+}
+
+.board:focus {
+    outline: none;
+}
+.board.running :deep([data-code='STRT'] img) {
+    visibility: hidden;
+}
+.board.running :deep([data-code='STRT']) {
+    background: #ffed9a;
+}
+.board.running .field:not(.thebird, .creep) {
+    cursor: default;
+}
+.instruments .debug-tools button[aria-pressed='true'],
+.instruments .debug-tools button[aria-expanded='true'] {
+    background: #2059ae;
+    color: white;
+}
+.trace.visited {
+    box-shadow: inset 0 0 0 2px #5399f555;
+}
+.trace.visited::before {
+    inset: 40%;
+    background: #56a1e2;
+}
+.trace.visited.occupied::before {
+    display: none;
+}
+.thebird img {
+    filter: drop-shadow(0 3px 1px #28467744);
 }
 </style>
