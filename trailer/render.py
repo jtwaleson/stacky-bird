@@ -13,31 +13,32 @@ HERE = Path(__file__).parent
 # Start (seconds), scene, incoming flash intensity, camera shake (pixels).
 # The first horn interrupts the morning. The original chase and all its hits
 # slide together so the landing stays locked to the brass fanfare.
-MORNING = 8.5
-REACTION = MORNING + 2.4
-ACTION_OFFSET = MORNING
+NEST = 3.6
+CAPTURE = NEST + 8
+REACTION = NEST + 12
+ACTION_OFFSET = REACTION - 2.4
 CUTS = [
     (0, shots.intro, 0, 0),
-    (3.6, shots.nest, 0, 0),
-    (MORNING, shots.missing, 0.55, 17),
+    (NEST, shots.nest, 0, 0),
     (REACTION, shots.serious, 0, 0),
     (ACTION_OFFSET + 6, shots.chase, 0.68, 19),
     (ACTION_OFFSET + 7.5, shots.yolo, 0.37, 12),
     (ACTION_OFFSET + 10, shots.phone, 0.56, 16),
     (ACTION_OFFSET + 14, shots.flock, 0.55, 19),
-    (ACTION_OFFSET + 17.5, shots.jump, 0.35, 10),
+    (ACTION_OFFSET + 17.5, shots.jump, 0, 0),
     (ACTION_OFFSET + 21.35, shots.home, 0.85, 15),
     (ACTION_OFFSET + 23.5, shots.year, 0.3, 14),
     (ACTION_OFFSET + 27, shots.play, 0.86, 23),
 ]
 END = ACTION_OFFSET + 30
 HITS = [
+    (CAPTURE, 0.24, 11),
     (ACTION_OFFSET + 4, 0.54, 20),
     (ACTION_OFFSET + 8.05, 0.26, 15),
     (ACTION_OFFSET + 11.5, 0.28, 9),
     (ACTION_OFFSET + 12.95, 0.28, 9),
-    (ACTION_OFFSET + 18, 0.45, 21),
-    (ACTION_OFFSET + 20.56, 0.95, 30),
+    (ACTION_OFFSET + 18, 0.24, 10),
+    (ACTION_OFFSET + 20.56, 0.56, 16),
 ]
 
 
@@ -53,8 +54,15 @@ def soundtrack(output):
             0,
             "asetrate=36000,aresample=48000,volume=9dB,afade=t=out:st=3.6:d=1.6",
         ),
-        (0, 0, 5, 3.55, "atempo=0.82,volume=9dB,afade=t=out:st=3.1:d=1.5"),
-        (1, 0, 3.96, MORNING - 2, "afade=t=out:st=3.2:d=0.76"),
+        (0, 0, 6, NEST - 0.05, "atempo=0.82,volume=9dB,afade=t=out:st=4.4:d=2.2"),
+        (1, 0, 3.96, CAPTURE - 2, "afade=t=out:st=3.2:d=0.76"),
+        (
+            1,
+            0,
+            2,
+            CAPTURE + 1.24,
+            "asetrate=36000,aresample=48000,volume=-7dB,afade=t=in:d=0.4,afade=t=out:st=1.23:d=1.30",
+        ),
         (
             1,
             17.96,

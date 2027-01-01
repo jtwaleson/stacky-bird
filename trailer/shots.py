@@ -52,7 +52,7 @@ SILVER = [(0, "ffffff"), (0.5, "ffffff"), (1, "a2ddff")]
 
 
 def ghost(c, x, y, size, t):
-    y += size * 0.056 * sin(t * 9 + x)
+    y += size * 0.056 * sin(t * 9)
     glow(c, x, y, size, "bb52ff", 0.6)
     draw(c, GHOST, x, y, size)
 
@@ -169,9 +169,29 @@ def intro(c, t):
     rect(c, 0, 0, 1920, 1080, "030817", 1 - smooth(t / 0.85))
 
 
+def bubble(c, x, y, radius, strength):
+    glow(c, x, y, radius * 1.65, "bc7cff", strength * 0.85)
+    dot(c, x, y, radius, "170733", strength * 0.65)
+    ring(c, x, y, radius, radius * 0.055, "e2adff", strength)
+    c.arc(x, y, radius * 0.86, 3.63, 4.38)
+    c.set_line_width(radius * 0.046)
+    c.set_source_rgba(1, 1, 1, strength * 0.8)
+    c.stroke()
+
+
 def nest(c, t):
+    # Stay on this branch for the whole raid. Follow Dad out and back with
+    # the camera while the chicks stay anchored to the same five spots.
     morning(c, 3.6 + t)
-    transform(c, 960, 540, 0.89 + 0.036 * t)
+    away = smooth((t - 4.27) / 1.84) - smooth((t - 9.18) / 1.73)
+    dusk = smooth((t - 5) / 2.45)
+    rect(c, 0, 0, 1920, 1080, "180f39", 0.8 * dusk)
+    transform(
+        c,
+        960 - 270 * away,
+        540 + 90 * away,
+        0.89 + 0.036 * min(t, 4.3) + 0.11 * away + 0.12 * smooth((t - 10.5) / 1.5),
+    )
     branch(c, 10, 321, True)
     # The two sides of the woven rim sit on opposite sides of the young birds.
     transform(c, 248, 87, 1)
@@ -179,17 +199,32 @@ def nest(c, t):
     dot(c, 0, 0, 511, "623442")
     dot(c, 0, 0, 470, "432639")
     c.restore()
+    # First the shadows appear above the chicks, then the bubbles close
+    # around them. The youngest is the last one Dad sees being swept away.
     for i in range(5):
         rise = ease((t - 1.44 - i * 0.18) / 0.77)
+        alarm = smooth((t - 6 - 0.11 * (4 - i)) / 0.5)
+        raid = t - 8 - i * 0.12
+        catch = smooth((raid + 0.25) / 0.47)
+        lift = smooth((raid - 0.12) / 1.17)
+        escape = smooth((raid - 1.23 - 0.15 * i) / 1.46)
+        x = -109 + i * 177 + (i - 2) * 29 * lift + 410 * escape
+        y = 141 - 131 * rise + sin(7 * t + i) * 11 - 128 * lift - 652 * escape
+        if t > 5.3:
+            dive = smooth((t - 5.34 - (4 - i) * 0.12) / 2.34)
+            ghost(c, x + 180 * (1 - dive), y - 146 - 510 * (1 - dive), 180, t + i)
+        if catch:
+            bubble(c, x, y, 85 + 9 * lift, catch)
         bird(
             c,
-            -109 + i * 177,
-            141 - 131 * rise + sin(7 * t + i) * 11,
-            185,
+            x,
+            y,
+            185 - 26 * catch,
             t * 0.64,
             i + 1,
-            angle=0.12 * sin(i + t * 3),
+            angle=0.12 * sin(i + t * 3) + 0.43 * alarm,
             left=True,
+            resolve=0 if alarm > 0.5 else None,
         )
     for layer in range(6):
         width = 269 + 45 * layer
@@ -233,7 +268,15 @@ def nest(c, t):
     x = -1340 + 1030 * arrive - 185 * leave
     y = -159 - 138 * sin(arrive * pi) + 180 * arrive - 79 * leave + 12 * sin(4 * t)
     angle = 0.5 * smooth((t - 1.35) / 0.48) - 0.57 * leave
-    bird(c, x, y, 383, t * 0.64, angle=angle)
+    # He slips away for one more twig.
+    depart = smooth((t - 4.06) / 1.34)
+    turn = smooth((t - 3.91) / 0.29)
+    x -= 920 * depart
+    y -= 198 * depart
+    transform(c, x, y, 1)
+    c.scale(1 - 0.46 * sin(pi * turn), 1)
+    bird(c, 0, 0, 383, t * 0.64, angle=angle - 0.24 * sin(pi * depart), left=turn > 0.5)
+    c.restore()
     release = smooth((t - 1.81) / 0.33)
     twig(
         c,
@@ -241,7 +284,7 @@ def nest(c, t):
         mix(y + 103 * sin(angle) + 14 * cos(angle), 131, release),
         0.1 + (0.22 + 0.09 * sin(t * 5)) * (1 - release),
     )
-    # A tiny heart, then a shadow passes over the branch.
+    # A goodbye before the trip.
     if 2.67 < t < 4.2:
         age = t - 2.67
         transform(
@@ -255,35 +298,47 @@ def nest(c, t):
         c.curve_to(29, -83, 115, -27, 0, 47)
         fill(c, "ff504e")
         c.restore()
-    c.restore()
-    vignette(c, 0.43)
-    rect(c, 0, 0, 1920, 1080, "180f39", 0.86 * smooth((t - 4.03) / 0.87))
-
-
-def missing(c, t):
-    sky(c, t)
-    glow(c, 960, 420, 940, "8131dd", 0.55)
-    transform(c, 960, 410, 1.05 - 0.038 * t)
-    for i in range(-2, 3):
-        x = i * 322
-        y = (
-            abs(i) * 25
-            + 17 * sin(i + t * 2)
-            - 635 * smooth((t - 1.56 + 0.1 * abs(i)) / 0.86)
+    if t >= 9.26:
+        arrive = ease((t - 9.26) / 1.56)
+        shock = smooth((t - 10.17) / 0.72)
+        drop = max(0, t - 10.51)
+        x = -1410 + 1012 * arrive - 97 * shock
+        y = -40 - 85 * sin(pi * arrive) - 25 * shock
+        bird(
+            c,
+            x,
+            y,
+            395,
+            0.65 * min(t, 10.17) + 0.19 * max(0, t - 10.17),
+            angle=-0.08 - 0.27 * shock,
+            resolve=0 if shock else None,
         )
-        ghost(c, x, y - 64 - 370 * (1 - ease(t / 0.48)), 264, t + i)
-        # Each captive is inside a moving bubble.
-        capture = smooth((t - 0.2) / 0.4)
-        glow(c, x, y + 80, 160, "bc7cff", capture * 0.85)
-        dot(c, x, y + 80, 102, "170733", capture * 0.65)
-        ring(c, x, y + 80, 103, 6, "e2adff", capture * 0.94)
-        bird(c, x, y + 80, 167, t, i + 3, angle=0.1 * sin(i * 2 + t * 4), left=True)
+        twig(
+            c,
+            x + 110 + 94 * drop,
+            y + 6 - 28 * shock + 540 * drop**2,
+            0.17 + 1.96 * drop,
+            0.86,
+        )
     c.restore()
-    vignette(c)
-    title(
-        c, "THEN THEY CAME FOR HIS KIDS.", 960, 795, 106 + 5 * t, METAL, 1590, depth=12
-    )
-    flare(c, 320 + t * 558, 874, 180, 0.7)
+    vignette(c, 0.43 + 0.53 * dusk)
+    # Let the audience see the danger before the caption names it.
+    caption = smooth((t - 7.03) / 0.67) - smooth((t - 9.49) / 0.62)
+    if caption:
+        c.push_group()
+        title(
+            c,
+            "THEN THEY CAME FOR HIS KIDS.",
+            960,
+            841 + 32 * (1 - caption),
+            103 + 4 * (t - 7),
+            METAL,
+            1580,
+            depth=14,
+        )
+        flare(c, 248 + (t - 7) * 535, 919, 180, 0.7)
+        c.pop_group_to_source()
+        c.paint_with_alpha(caption)
 
 
 def serious(c, t):
@@ -470,7 +525,10 @@ def phone(c, t):
             a = ((t - 1.25) * 1.3 + i / 3) % 1
             ring(c, 4, 2, 0.52 + a * 0.78, 0.042, "9e46ff", (1 - a) * 0.84)
     bird(c, tx, 1.42, 1.03, t, angry=True)
-    bird(c, bx, 5.49, 0.86, t, 1)
+    pop = ease((t - 2.95) / 0.36)
+    if pop < 1:
+        bubble(c, bx, 5.49, 0.45 + 0.46 * pop, 1 - pop)
+    bird(c, bx, 5.49, 0.86, t, 1, resolve=0 if not pop else None)
     if t > 0.57:
         if t < 1.5:
             token(c, tx + 0.59, 1.03)
@@ -491,44 +549,89 @@ def phone(c, t):
         cell(c, op, 155 + 160 * k, 869, 126, max(0, 1 - abs(t - onset) * 2))
 
 
-def flock(c, t):
+# Both shots share one board, one clock and one trajectory per bird.
+LANES = (3, 4, 2, 5, 1, 6)
+RUN_UP = 3.5
+LAUNCH = RUN_UP + 0.5
+LAND = LAUNCH + 2.56
+
+
+def rescue(c, t):
     sky(c, t)
-    u = clamp(t / 3.5)
-    z = 125 + 110 * (1 - ease(t / 0.7)) + 60 * smooth((t - 2.60) / 0.90)
-    wide = smooth(t / 0.66) - smooth((t - 2.43) / 0.6)
-    camera(
-        c, mix(3.8 + 2.56 * u, 5.5, wide), 3.5, z, -0.11 + 0.18 * u, 960 + 210 * wide
-    )
-    # A single six-lane board. No start sprites behind the flying cast.
-    board(
-        c,
-        {
-            **{(10, y): "FINI" for y in range(1, 7)},
-            **{(2, y): "RGHT" for y in range(1, 7)},
-            **{(8, y): "JMP1" for y in range(1, 7)},
-            **{(9, y): "BLCK" for y in range(1, 7)},
-        },
-        10,
-        6,
-    )
-    for k, row in enumerate([3, 4, 2, 5, 1, 6]):
-        lead = (2.0 - 0.33 * k) * (0.75 + 0.25 * sin(5 * u))
-        x = 1.55 + 5.1 * u + lead
-        trail(c, [(i, row) for i in range(3, 10) if i < x - 0.45])
-        glow(c, x - 0.11, row, 0.88, "ffb446", 0.8)
+    run = clamp(t / LAUNCH)
+    flight = clamp((t - LAUNCH) / (LAND - LAUNCH))
+    wide = smooth(t / 0.66) - smooth((t - 2.25) / 0.82)
+    # Take off in a wide shot. Track the middle lanes in slow motion,
+    # then pull back in time to see all six flags light up.
+    close = smooth((flight - 0.13) / 0.35) - smooth((flight - 0.52) / 0.34)
+    scale = 123 + 8 * run + 119 * close
+    tilt = -0.075 * (1 - run) - 0.14 * close
+    cx = mix(5.5, 8.44, smooth((t - 2.24) / 1.76)) + 1.31 * flight
+    camera(c, cx, 3.5 - 0.54 * sin(pi * flight), scale, tilt, 960 + 210 * wide)
+    tiles = {
+        (x, row): op
+        for row in LANES
+        for x, op in [(2, "RGHT"), (8, "JMP1"), (9, "BLCK"), (10, "FINI")]
+    }
+    active = {}
+    for row in LANES:
+        active[8, row] = max(0, 1 - abs(t - LAUNCH) * 3)
+        active[10, row] = max(0, 1 - abs(t - LAND) * 2)
+    board(c, tiles, 10, 6, active=active)
+    # The signal from PICK breaks the same bubbles the ghosts used at the nest.
+    if 0.24 < t < 1.28:
+        ring(
+            c, 2.88, 3, 4.9 * (t - 0.24), 0.08, "9225ef", 1 - smooth((t - 0.87) / 0.41)
+        )
+    phase = 0.5 * (1 + (2 * flight - 1) ** 3) * 0.65 + flight * 0.35
+    height = sin(phase * pi)
+    for k, row in enumerate(LANES):
+        # The green chick was already freed at PICK.
+        release = 0.24 + ((row - 3) ** 2 + (k * 0.31) ** 2) ** 0.5 / 4.9 if k > 1 else 0
+        progress = clamp((t - release) / (LAUNCH - release))
+        start = 2.88 - k * 0.31
+        x = mix(start, 8, progress) + 2 * phase
+        y = row + 0.06 * sin(9 * t + k) * (1 - run) - 0.68 * height
+        trail(c, [(i, row) for i in range(3, 8) if i < x - 0.45])
+        if release and t < release + 0.36:
+            pop = ease((t - release) / 0.36)
+            bubble(c, start, row, 0.47 + 0.42 * pop, 1 - pop)
+        glow(c, x - 0.11, y, 0.82, "ffb446", 0.78)
+        # A shadow stays on the board as the bird lifts away from it.
+        transform(c, x, row + 0.28, 1)
+        c.scale(1, 0.31)
+        dot(c, 0, 0, 0.35 - height * 0.1, NAVY, 0.32)
+        c.restore()
+        # Trace the arc back to the instruction even in the slowest frames.
+        if 0 < phase and t < LAND + 0.3:
+            for i in range(1, 19):
+                p = phase - i / 18
+                if p <= 0:
+                    break
+                a = (1 - i * 0.035) * (1 - smooth((t - LAND) / 0.3))
+                ty = row - 0.68 * sin(pi * p)
+                dot(c, 8 + 2 * p, ty, 0.059, "ce6119", a)
+                dot(c, 8 + 2 * p, ty, 0.045, GOLD, a)
         bird(
             c,
             x,
-            row + 0.06 * sin(9 * t + k),
-            1.25 if k == 0 else 0.99,
-            t,
+            y,
+            (1.14 if not k else 0.96) + 0.09 * height,
+            min(t, LAUNCH) + 0.19 * max(0, t - LAUNCH),
             k,
-            angle=-0.13,
-            angry=k == 0,
+            angle=-0.13 - 0.26 * sin(phase * 2 * pi),
+            angry=not k and t < LAND,
+            resolve=0 if t < release else None,
         )
     c.restore()
-    rush(c, t, 1140, 540, 0.36 + 0.6 * smooth((t - 2.52) / 0.75))
+    rush(
+        c, t, 1140, 540, (0.36 + 0.54 * smooth((t - 2.52) / 0.75)) * (1 - 0.83 * height)
+    )
     vignette(c, 0.75)
+
+
+def flock(c, t):
+    rescue(c, t)
     for i, word in enumerate(["BRING", "THEM", "HOME."]):
         slide = ease((t - 0.4 - i * 0.23) / 0.24) - smooth((t - 2.36) / 0.36)
         if slide > 0:
@@ -545,56 +648,17 @@ def flock(c, t):
 
 
 def jump(c, t):
-    # A hard brake at takeoff, then a continuous push toward the flag.
-    sky(c, t)
-    launch = 0.5
-    u = clamp((t - launch) / 2.56)
-    phase = 0.5 * (1 + (2 * u - 1) ** 3) * 0.65 + u * 0.35
-    x = 7 + min(t / launch, 1) + 2 * phase
-    height = sin(phase * pi)
-    y = 3 - height * 1.07
-    z = 300 + 220 * smooth(t / 3.2)
-    camera(c, x + 0.88 - 0.55 * u, 3 - 0.76 * height, z, -0.11 + 0.14 * u, 933, 545)
-    board(
-        c,
-        {(8, 3): "JMP1", (9, 3): "BLCK", (10, 3): "FINI"},
-        10,
-        5,
-        active={(8, 3): max(0, 1 - abs(t - launch) * 3)},
-    )
-    glow(c, 10, 3, 1.7, "ffe595", u * 0.73)
-    trail(c, [(6, 3), (7, 3)])
-    for i in range(1, 11):
-        p = phase - i * 0.023
-        if p > 0:
-            dot(
-                c,
-                8 + 2 * p,
-                3 - 1.07 * sin(pi * p),
-                0.06 - i * 0.004,
-                GOLD,
-                0.86 - i * 0.06,
-            )
-    bird(
-        c,
-        x,
-        y - 0.16,
-        1.03 + 0.25 * height,
-        min(t, 0.5) + 0.19 * max(0, t - 0.5),
-        angle=-0.40 * cos(phase * pi),
-        angry=t < 3.12,
-    )
-    c.restore()
-    rush(c, t, 1210, 600, 0.28 + 0.7 * abs(2 * u - 1))
-    vignette(c, 0.81)
-    if t >= 3.06:
-        burst(c, 783, 520, 746, (t - 3.06) * 1.65)
-        flare(c, 830, 500, 445, 1 - smooth((t - 3.06) / 0.64))
+    t += RUN_UP
+    rescue(c, t)
+    if t >= LAND:
+        age = t - LAND
+        burst(c, 991, 540, 920, age * 1.6)
+        flare(c, 991, 540, 445, 1 - smooth(age / 0.49))
         for i in range(3):
-            size = ease((t - 3.11 - i * 0.1) / 0.16)
+            size = ease((age - 0.05 - i * 0.1) / 0.16)
             if size > 0:
-                x, y = 629 + i * 159, 266 if i != 1 else 215
-                radius = (83 if i == 1 else 65) * size
+                x, y = 1240 + i * 182, 561 if i != 1 else 469
+                radius = (105 if i == 1 else 78) * size
                 star(c, x, y + 6, radius + 8, "ad550e")
                 star(c, x, y, radius + 5, WHITE)
                 star(c, x, y, radius, GOLD)
