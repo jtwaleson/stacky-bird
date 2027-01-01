@@ -292,8 +292,12 @@
                     </button>
                 </div>
                 <div v-if="!wikiMode && birds.some((b) => b.stack.length)" class="live-stacks">
-                    <div v-for="(bird, i) of birds" :key="bird.id">
-                        <b>{{ $t('board.stack') }} {{ birds.length > 1 ? i + 1 : '' }}</b>
+                    <div v-for="bird of birds" :key="bird.id">
+                        <img v-if="starts.length > 1" :src="forStart(bird.startIndex).src" alt="" />
+                        <b
+                            >{{ $t('board.stack') }}
+                            {{ starts.length > 1 ? bird.startIndex + 1 : '' }}</b
+                        >
                         <span
                             v-for="(v, j) in bird.stack.slice().reverse()"
                             :key="bird.stack.length - j + ':' + v"
@@ -419,7 +423,7 @@
                                 </transition-group>
                                 <div class="flyer">
                                     <img
-                                        :src="plumage.src"
+                                        :src="forStart(bird.startIndex).src"
                                         alt=""
                                         :class="{ flap: bird.flappingImage }"
                                     />
@@ -445,6 +449,11 @@
                             <Instruction
                                 v-if="levelTile.symbol && levelTile.name && levelTile.description"
                                 :activation="activations[address(levelTile.x, levelTile.y)]"
+                                :start-index="
+                                    levelTile.name === 'STRT'
+                                        ? starts.indexOf(levelTile)
+                                        : undefined
+                                "
                                 :symbol="levelTile.symbol as string"
                                 :name="levelTile.name as string"
                                 :description="levelTile.description as string"
@@ -588,7 +597,7 @@ import cloneDeep from 'lodash/cloneDeep'
 import { VueFinalModal } from 'vue-final-modal'
 import * as sounds from '../sounds'
 
-const { current: plumage } = usePlumage()
+const { current: plumage, forStart } = usePlumage()
 
 defineOptions({
     name: 'GameBoard',
@@ -601,6 +610,7 @@ type Direction = 'up' | 'down' | 'left' | 'right'
 
 interface Bird {
     id: number
+    startIndex: number
     x: number | null
     y: number | null
     flappingImage: boolean
@@ -904,6 +914,7 @@ const birdIsLoaded = computed(() => {
 const allTiles = computed(() => {
     return loadedLevelTiles.value.concat(userPlacedTiles.value)
 })
+const starts = computed(() => allTiles.value.filter((tile) => tile.name === 'STRT'))
 
 const isFieldEmpty = (x: number, y: number): boolean => {
     // Check if there's already a tile at this position
@@ -1312,12 +1323,13 @@ const updateFlappingSpeed = () => {
 }
 
 let nextBirdId = 0
-function spawnBird(start = allTiles.value.find((t) => t.name === 'STRT')) {
+function spawnBird(start = starts.value[0]) {
     if (!start) throw new Error('Missing start tile')
     const directions = start.outgoingDirections as Direction[] | undefined
     recordVisit(address(start.x, start.y))
     birds.value.push({
         id: nextBirdId++,
+        startIndex: starts.value.indexOf(start),
         x: start.x,
         y: start.y,
         direction: directions?.[0] ?? 'right',
@@ -1627,7 +1639,7 @@ const step = async () => {
             originalInput.value = [...toRaw(selectedTestCase.value.input)]
             input.value = [...toRaw(selectedTestCase.value.input)]
         }
-        for (const start of allTiles.value.filter((t) => t.name === 'STRT')) spawnBird(start)
+        for (const start of starts.value) spawnBird(start)
         // Wait a bit to show the bird on the start block before moving
         await sleep(speed.value)
         if (stopping || disposed) return
@@ -3049,6 +3061,9 @@ onBeforeUnmount(() => {
     55% {
         scale: 1.45;
     }
+}
+.live-stacks img {
+    width: 28px;
 }
 .live-stacks span {
     padding: 3px 8px;

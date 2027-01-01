@@ -26,10 +26,18 @@ export function usePlumage() {
         () => birds.find((b) => b.name === chosen.value && store.totalStars >= b.cost) ?? birds[0]!,
     )
     const upcoming = computed(() => birds.find((b) => b.cost > store.totalStars))
+    // Keep the player's choice in front and contrast the other starts with it.
+    const flock = computed(() => [
+        current.value,
+        ...[2, 3, 1, 0, 4, 5, 6].map((i) => birds[i]!).filter((b) => b !== current.value),
+    ])
+    function forStart(index = 0) {
+        return flock.value[index] ?? current.value
+    }
     function equip(bird: (typeof birds)[number]) {
         if (bird.cost > store.totalStars) return
         chosen.value = bird.name
         localStorage.setItem('plumage', bird.name)
     }
-    return { current, upcoming, equip }
+    return { current, upcoming, equip, forStart }
 }

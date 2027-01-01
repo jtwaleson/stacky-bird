@@ -47,7 +47,12 @@
                 <img v-else-if="!lesson.tiles.length" src="/ghost.svg" alt="" />
                 <template v-for="(code, n) in lesson.tiles" :key="n">
                     <span v-if="n && code === 'FINI'" class="route"></span>
-                    <Instruction class="example" v-bind="store.instructions[code]" unlocked />
+                    <Instruction
+                        class="example"
+                        v-bind="store.instructions[code]"
+                        :start-index="n"
+                        unlocked
+                    />
                 </template>
             </div>
             <h2 id="lesson-title" aria-live="polite">{{ $t(lesson.title) }}</h2>

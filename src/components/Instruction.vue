@@ -11,7 +11,7 @@
             :data-code="name"
             :title="translatedDescription"
         >
-            <img v-if="name === 'STRT'" :src="plumage.src" alt="" draggable="false" />
+            <img v-if="name === 'STRT'" :src="forStart(startIndex).src" alt="" draggable="false" />
             <i v-else-if="name === 'FINI'" class="symbol bi-flag-fill" />
             <i v-else-if="name === 'BLCK'" class="symbol bi-bricks" />
             <i v-else-if="name && arrows[name]" :class="'symbol bi-arrow-' + arrows[name]" />
@@ -50,7 +50,7 @@ import { usePlumage } from '../plumage'
 import { computed, getCurrentInstance, ref, watch } from 'vue'
 import { useStore } from '../store'
 
-const { current: plumage } = usePlumage()
+const { forStart } = usePlumage()
 
 type Direction = 'up' | 'down' | 'left' | 'right'
 
@@ -61,6 +61,7 @@ defineOptions({
 const props = withDefaults(
     defineProps<{
         symbol: string
+        startIndex?: number
         name?: string
         description: string
         unlocked?: boolean
