@@ -213,7 +213,7 @@ def feathers(skin, res, angry, animate_face):
     )
 
 
-def reaction(c, resolve):
+def reaction(c, resolve, squint=0, clench=0):
     """From wide-eyed shock (0) to the chase expression (1)."""
     ink = "193650"
     c.save()
@@ -222,6 +222,11 @@ def reaction(c, resolve):
     c.rotate(math.radians(-8))
     c.translate(-173, -119)
     for x, y, w, h in [(188, 121, 13, 20), (242, 113, 11, 18)]:
+        c.save()
+        c.translate(x, y)
+        c.rotate((0.23 if x == 188 else -0.23) * squint)
+        c.scale(1, 1 - 0.62 * squint)
+        c.translate(-x, -y)
         transform(c, x, y, 1)
         c.scale(mix(20, w, resolve), mix(24, h, resolve))
         dot(c, 0, 0, 1.14, ink)
@@ -231,17 +236,22 @@ def reaction(c, resolve):
         c.scale(mix(8, w + 2, resolve), mix(12, h + 2, resolve))
         dot(c, 0, 0, 1, ink)
         c.restore()
-        dot(c, x + 4, y - 8, 3, WHITE)
+        dot(c, x + 4, y - 8 + 10 * squint, 3 + squint, WHITE)
+        c.restore()
     c.set_line_cap(cairo.LINE_CAP_ROUND)
+    c.save()
+    c.translate(0, 7 * squint)
     line(c, 165, mix(99, 92, resolve), 204, mix(89, 114, resolve), 7 + 6 * resolve, ink)
     line(c, 230, mix(85, 108, resolve), 254, mix(93, 87, resolve), 7 + 6 * resolve, ink)
+    c.restore()
     for x, y in [(163, 146), (263, 138)]:
         transform(c, x, y, 1)
         c.scale(12, 7)
         dot(c, 0, 0, 1, "ff9170")
         c.restore()
     # The beak closes and flattens as his brows come down.
-    gape = 1 - resolve
+    gape = (1 - resolve) * (1 - clench)
+    c.translate(0, -4 * clench)
     c.move_to(207, 146)
     c.curve_to(214, 126, 245, 122, 260, 143)
     c.curve_to(246, 157 + 29 * gape, 218, 162 + 30 * gape, 207, 146)
@@ -251,20 +261,35 @@ def reaction(c, resolve):
     c.stroke_preserve()
     fill(c, "ff9132")
     c.move_to(210, 145)
-    c.curve_to(224, 137, 242, 138, 257, 144)
-    c.curve_to(240, 144 + 35 * gape, 222, 144 + 35 * gape, 210, 145)
+    c.curve_to(224, 137 - 7 * clench, 242, 138 - 7 * clench, 257, 144)
+    c.curve_to(
+        240, 144 + 35 * gape - 4 * clench, 222, 144 + 35 * gape - 4 * clench, 210, 145
+    )
     fill(c, ink)
     c.restore()
 
 
-def bird(c, x, y, w, t, skin=0, angle=0, left=False, angry=False, resolve=None):
+def bird(
+    c,
+    x,
+    y,
+    w,
+    t,
+    skin=0,
+    angle=0,
+    left=False,
+    angry=False,
+    resolve=None,
+    squint=0,
+    clench=0,
+):
     transform(c, x, y, w / 310, angle)
     if left:
         c.scale(-1, 1)
     body, wing = feathers(skin, 1440 if w > 440 else 480, angry, resolve is not None)
     draw(c, body, 0, 0, 310)
     if resolve is not None:
-        reaction(c, resolve)
+        reaction(c, resolve, squint, clench)
     c.translate(-20, 21)
     c.rotate(0.17 - 0.37 * math.cos(t * 23 + skin))
     draw(c, wing, 20, -21, 310)

@@ -16,7 +16,8 @@ HERE = Path(__file__).parent
 NEST = 3.6
 CAPTURE = NEST + 8
 REACTION = NEST + 12
-ACTION_OFFSET = REACTION - 2.4
+BEATS = [REACTION + t for t in shots.TITLE_BEATS]
+ACTION_OFFSET = BEATS[-1] - 4
 CUTS = [
     (0, shots.intro, 0, 0),
     (NEST, shots.nest, 0, 0),
@@ -33,7 +34,9 @@ CUTS = [
 END = ACTION_OFFSET + 30
 HITS = [
     (CAPTURE, 0.24, 11),
-    (ACTION_OFFSET + 4, 0.54, 20),
+    (BEATS[0], 0.18, 9),
+    (BEATS[1], 0.26, 14),
+    (BEATS[2], 0.38, 21),
     (ACTION_OFFSET + 8.05, 0.26, 15),
     (ACTION_OFFSET + 11.5, 0.28, 9),
     (ACTION_OFFSET + 12.95, 0.28, 9),
@@ -43,7 +46,7 @@ HITS = [
 
 
 def soundtrack(output):
-    """Mix the two original cues on the same clock used for shot previews."""
+    """Mix the score and effects on the same clock used for shot previews."""
     # The twig pickup and the cut to the nest each get a plucked phrase.
     # Reuse the bass drop from the jump under the startled close-up.
     tracks = [
@@ -70,8 +73,24 @@ def soundtrack(output):
             REACTION - 0.04,
             "volume=-10dB,afade=t=in:d=0.04,afade=t=out:st=0.72:d=0.97",
         ),
-        (1, 3.25, 30, ACTION_OFFSET + 3.25, "afade=t=in:d=0.67"),
+        (1, 3.25, 30, ACTION_OFFSET + 3.25, "afade=t=in:d=1.39"),
     ]
+    # The whoosh peaks in a bass hit at 0.49s. Lower the pitch and let
+    # the tail ring out a little longer with every line of the title.
+    for beat, rate, gain, tail in zip(
+        BEATS, (62400, 50400, 41760), (0, 1, 2), (0.27, 0.36, 0.73)
+    ):
+        lead = 0.49 * 48000 / rate
+        tracks.append(
+            (
+                2,
+                0,
+                2,
+                beat - lead,
+                f"asetrate={rate},aresample=48000,volume={gain}dB,"
+                f"afade=t=out:st={lead + 0.1}:d={tail}",
+            )
+        )
     filters = []
     for i, (source, start, stop, at, effects) in enumerate(tracks):
         filters.append(
@@ -79,7 +98,9 @@ def soundtrack(output):
             f"{effects},adelay={round(1000*at)}:all=1[a{i}]"
         )
     channels = "".join(f"[a{i}]" for i in range(len(tracks)))
-    filters.append(f"{channels}amix=inputs={len(tracks)}:normalize=0")
+    filters.append(
+        f"{channels}amix=inputs={len(tracks)}:normalize=0,alimiter=limit=0.85:level=0:latency=1"
+    )
     subprocess.run(
         [
             "ffmpeg",
@@ -90,6 +111,8 @@ def soundtrack(output):
             str(HERE / "morning.flac"),
             "-i",
             str(HERE / "score.flac"),
+            "-i",
+            str(HERE / "impact.flac"),
             "-filter_complex",
             ";".join(filters),
             "-c:a",

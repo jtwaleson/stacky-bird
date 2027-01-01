@@ -341,6 +341,9 @@ def nest(c, t):
         c.paint_with_alpha(caption)
 
 
+TITLE_BEATS = (1.6, 2.4, 3.2)
+
+
 def serious(c, t):
     sky(c, t * 0.15)
     # Hold the gasp for a second. Only then change the expression and
@@ -348,21 +351,34 @@ def serious(c, t):
     resolve = smooth((t - 1.02) / 0.58)
     hold = smooth(t / 1.12)
     impact = ease((t - 1.56) / 0.18)
+    # Wind up before each word lands, then let the face settle into a new pose.
+    narrow, clench, glare = [smooth((t - beat + 0.12) / 0.18) for beat in TITLE_BEATS]
+    recoil = sum(
+        smooth((t - beat + 0.15) / 0.14) - smooth((t - beat) / 0.26)
+        for beat in TITLE_BEATS
+    )
     glow(c, 916, 491, 1080, "83deff", 0.6 * (1 - resolve))
     glow(c, 590, 500, 1180, "f34315", resolve * 0.94)
     rush(c, t * 0.06, 950, 530, 0.41 * (1 - resolve))
     rush(c, t, 420, 560, resolve * 0.9)
-    w = 773 + 223 * hold + 175 * resolve + 171 * impact + 70 * max(t - 1.6, 0)
+    w = 773 + 223 * hold + 175 * resolve + 171 * impact + 42 * max(t - 1.6, 0)
     x = 830 - 66 * hold - 462 * resolve
-    y = 588 - 69 * hold + 51 * resolve
+    y = 588 - 69 * hold + 51 * resolve - 31 * recoil
     bird(
         c,
         x,
         y,
         w,
         0.053 * t + 0.32 * max(0, t - 1.14),
-        angle=-0.05 - 0.11 * hold + 0.26 * resolve,
-        resolve=resolve,
+        angle=-0.05
+        - 0.11 * hold
+        + 0.17 * narrow
+        - 0.12 * clench
+        + 0.23 * glare
+        + 0.08 * recoil,
+        resolve=0.16 * resolve + 0.32 * narrow + 0.24 * clench + 0.28 * glare,
+        squint=0.44 * narrow - 0.24 * clench + 0.39 * glare + 0.37 * recoil,
+        clench=clench,
     )
     for i in range(3):
         leaf(
@@ -375,14 +391,31 @@ def serious(c, t):
     if t > 1.6:
         flare(c, x + w * 0.24, y - w * 0.02, 280, 1 - smooth((t - 1.6) / 0.88))
     vignette(c, 0.86)
-    if t >= 1.6:
-        transform(c, 1370, 535, 1 + 0.20 * (1 - impact) + 0.03 * (t - 1.6), -0.055)
-        title(c, "NO MORE", 0, -169, 126, SILVER, 802, depth=11)
-        if t > 1.98:
-            title(c, "MISTER", 0, -18, 142, SILVER, 806, depth=11)
-        if t > 2.32:
-            title(c, "NICE BIRD.", 0, 160, 169, METAL, 850, depth=11)
+    # Each phrase hits at center, then moves up to make room for the next.
+    lines = [
+        ("NO MORE", 126, SILVER, 802),
+        ("MISTER", 142, SILVER, 806),
+        ("NICE BIRD.", 169, METAL, 850),
+    ]
+    transform(c, 1370, 535, 1 + 0.014 * max(0, t - TITLE_BEATS[0]), -0.055)
+    second, third = [smooth((t - beat + 0.26) / 0.24) for beat in TITLE_BEATS[1:]]
+    positions = [-86 * second - 92 * third, 83 - 92 * third, 164]
+    for i, (start, (words, h, color, width)) in enumerate(zip(TITLE_BEATS, lines)):
+        age = t - start
+        if age < -0.1:
+            break
+        y = positions[i]
+        slam = 1 - smooth((age + 0.1) / 0.1)
+        kick = sin(pi * clamp(age / 0.23)) * (0.055 + i * 0.02)
+        transform(c, 0, y, 1 + 0.56 * slam + kick)
+        c.push_group()
+        title(c, words, 0, 0, h, color, width, depth=12)
+        c.pop_group_to_source()
+        c.paint_with_alpha(1 - slam)
         c.restore()
+        if age >= 0:
+            flare(c, 0, y + h * 0.47, 190 + i * 49, 1 - smooth(age / 0.39))
+    c.restore()
 
 
 def chase(c, t):
