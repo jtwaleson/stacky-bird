@@ -305,6 +305,7 @@ test('Progress and records survive reload, earlier stars are kept, and Continue 
         return store
     }
     const first = load()
+    assert.deepEqual(first.availableSpeeds, [])
     first.saveLevelStats('0001', { blocksUsed: 0, cycles: 5, maxConcurrency: 1 }, [], 3)
     first.completeLevel({ levelName: '0001', isCompleted: true })
     first.saveLevelStats(
@@ -314,6 +315,8 @@ test('Progress and records survive reload, earlier stars are kept, and Continue 
         1,
     )
     const second = load()
+    assert.deepEqual(second.availableSpeeds, [])
+    assert.equal(second.unavailableButReachableSpeed, 'play')
     assert.equal(second.totalStars, 3)
     assert.equal(second.levelStats['0001'].blocksUsed, 0)
     assert.equal(second.records['0001'].byInventory['DOWN+LEFT'].blocksUsed, 2)
@@ -321,6 +324,7 @@ test('Progress and records survive reload, earlier stars are kept, and Continue 
     for (const id of ['0002', '0003', '0004', '0005', '0006', '0007', '0008']) {
         second.completeLevel({ levelName: id, isCompleted: true })
     }
+    assert.deepEqual(second.availableSpeeds, ['play'])
     assert.equal(second.playableOrder[0], '0010')
     second.completeLevel({ levelName: '0010', isCompleted: true })
     assert.equal(second.playableOrder[0], '0009')

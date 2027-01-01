@@ -29,6 +29,7 @@
     "perfect": "Perfect flight!",
     "performanceStats": "Stats",
     "playSpeed": "Play",
+    "playUnlocked": "Play unlocked! Press Play to fly automatically. Press again to pause.",
     "record": "New personal best!",
     "removePoints": "Clear breakpoints",
     "resetConfirm": "This removes the blocks you placed on this level. You keep your stars and records.",
@@ -127,12 +128,12 @@
     "0001": {
       "description": "Fly to the green flag.",
       "displayName": "And So It Begins",
-      "hint": "Press Play to fly to the finish. Step moves one square at a time."
+      "hint": "Press Step to move. Press it once more on the flag to finish."
     },
     "0002": {
       "description": "Add a down arrow to turn toward the flag.",
       "displayName": "And It Goes Down",
-      "hint": "Place a DOWN block on the board to guide the bird."
+      "hint": "Place DOWN above the flag, in the bird’s path."
     },
     "0003": {
       "description": "Turn twice to land just below the start.",
@@ -343,6 +344,7 @@
     "resetGame": "Reset game",
     "resetTitle": "Start over?",
     "sky": "Sky",
+    "start": "Start",
     "subtitle": "Place blocks. Program your bird. Take flight!",
     "summit": "The summit",
     "sunny": "Sunny",

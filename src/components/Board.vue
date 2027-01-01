@@ -467,6 +467,7 @@
                         <i class="bi-stop-fill" />
                     </button>
                     <button
+                        :class="{ action: !canPlay }"
                         @click="stepButton"
                         :disabled="playing"
                         :aria-label="$t('board.step')"
@@ -478,6 +479,7 @@
                     </button>
                     <button
                         class="action"
+                        v-if="canPlay"
                         @click="playButton"
                         :aria-label="
                             playing && activeMode === 'regular'
@@ -796,6 +798,7 @@ const boardStyle = computed(() => ({
     '--travel': travelMs.value + 'ms',
     '--jump': jumpMs.value + 'ms',
 }))
+const canPlay = computed(() => props.wikiMode || store.availableSpeeds.includes('play'))
 const ultraFastButtonUnlocked = computed(() => store.availableSpeeds.includes('turbo'))
 const fastButtonUnlocked = computed(() => store.availableSpeeds.includes('fast'))
 // Get user's saved stats from localStorage for this level
@@ -1147,7 +1150,8 @@ const handleEscapeKey = (event: KeyboardEvent) => {
             !isInputFocused
         ) {
             event.preventDefault()
-            playButton()
+            if (canPlay.value) playButton()
+            else stepButton()
         }
     } else {
         // Handle other keyboard navigation
@@ -1433,6 +1437,7 @@ const finish = () => {
 }
 function togglePlayback(mode: 'regular' | 'fast' | 'lightning') {
     if (disposed || stopping || showLevelCompletedModal.value) return
+    if (!canPlay.value) return
     if (playing.value && activeMode.value === mode) {
         shouldStopPlaying.value = true
         return
@@ -2239,7 +2244,7 @@ onBeforeUnmount(() => {
         font-size: 18px;
         border-radius: 14px;
     }
-    .playback-controls button span {
+    .playback-controls button:not(.action) span {
         display: none;
     }
     .instruments .debug-tools {

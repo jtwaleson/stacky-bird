@@ -62,7 +62,7 @@ Completed
 * [x] 2 1 add gh pages deployment
 * [x] 2 1 double click board item to remove
 * [x] 2 1 show objective per level
-* [x] 2 1 enable Play from the first level, unlock Fast at 0009 and Turbo at 2011
+* [x] 2 1 unlock Play after 0002, Fast at 0009 and Turbo at 2011
 * [x] 2 1 use tooltips to show information about instructions
 * [x] 2 2 animations / messages when level is completed or the bird dies
 * [x] 2 2 fix level structure for arrows

@@ -29,6 +29,7 @@
     "perfect": "¡Vuelo perfecto!",
     "performanceStats": "Datos",
     "playSpeed": "Reproducir",
+    "playUnlocked": "¡Has desbloqueado Reproducir! Pulsa para volar automáticamente y vuelve a pulsar para pausar.",
     "record": "¡Nuevo récord personal!",
     "removePoints": "Borrar puntos",
     "resetConfirm": "Se quitarán los bloques que colocaste en este nivel. Conservarás tus estrellas y récords.",
@@ -127,12 +128,12 @@
     "0001": {
       "description": "Vuela hasta la bandera verde.",
       "displayName": "Y así comienza",
-      "hint": "Pulsa Jugar para volar a la meta. Paso avanza una casilla a la vez."
+      "hint": "Pulsa Paso para avanzar. Pulsa una vez más sobre la bandera para aterrizar."
     },
     "0002": {
       "description": "Coloca una flecha hacia abajo para llegar a la bandera.",
       "displayName": "Y baja",
-      "hint": "Coloca un bloque ABAJO en el tablero para guiar al pájaro."
+      "hint": "Coloca DOWN encima de la bandera, en el camino del pájaro."
     },
     "0003": {
       "description": "Gira dos veces para aterrizar bajo la salida.",
@@ -343,6 +344,7 @@
     "resetGame": "Reiniciar juego",
     "resetTitle": "¿Empezar de nuevo?",
     "sky": "Cielo",
+    "start": "Empezar",
     "subtitle": "Coloca bloques. Programa tu pájaro. ¡A volar!",
     "summit": "La cima",
     "sunny": "Sol",

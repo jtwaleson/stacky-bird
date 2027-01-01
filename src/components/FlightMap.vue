@@ -125,7 +125,7 @@
                 <i class="bi-gift-fill" /> {{ rewards.join(' · ') }}
             </div>
             <button v-if="canPlay" class="launch" @click="start(selected)">
-                <i class="bi-play-fill" /> {{ $t('board.playSpeed') }}
+                <i class="bi-play-fill" /> {{ $t('menu.start') }}
             </button>
         </div>
         <div class="pages">

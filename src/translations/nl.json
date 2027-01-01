@@ -29,6 +29,7 @@
     "perfect": "Perfecte vlucht!",
     "performanceStats": "Scores",
     "playSpeed": "Afspelen",
+    "playUnlocked": "Afspelen vrijgespeeld! Druk op Afspelen om automatisch te vliegen. Druk nog eens om te pauzeren.",
     "record": "Nieuw record!",
     "removePoints": "Wis pauzepunten",
     "resetConfirm": "Je verwijdert de blokken die je in dit level hebt geplaatst. Je sterren en records blijven bewaard.",
@@ -127,12 +128,12 @@
     "0001": {
       "description": "Vlieg naar de groene vlag.",
       "displayName": "En zo beginnen we",
-      "hint": "Druk op Spelen om naar de finish te vliegen. Met Stap ga je één vakje vooruit."
+      "hint": "Druk op Stap om te bewegen. Druk bij de vlag nog één keer om te landen."
     },
     "0002": {
       "description": "Plaats een pijl omlaag om naar de vlag te draaien.",
       "displayName": "En we gaan naar beneden",
-      "hint": "Plaats een BENEDEN blok op het bord om de vogel te sturen."
+      "hint": "Zet DOWN boven de vlag, op de route van je vogel."
     },
     "0003": {
       "description": "Draai twee keer om onder de start te landen.",
@@ -343,6 +344,7 @@
     "resetGame": "Spel wissen",
     "resetTitle": "Opnieuw beginnen?",
     "sky": "Hemel",
+    "start": "Start",
     "subtitle": "Plaats blokken. Programmeer je vogel. Vlieg!",
     "summit": "De top",
     "sunny": "Zon",

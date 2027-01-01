@@ -47,7 +47,7 @@
                         {{
                             store.availableLevels.length && store.completedLevels.length
                                 ? $t('menu.continue')
-                                : $t('board.playSpeed')
+                                : $t('menu.start')
                         }}
                     </button>
                     <button class="watch" @click="openDemoVideo">

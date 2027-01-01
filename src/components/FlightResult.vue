@@ -41,15 +41,12 @@
                     <i class="bi-unlock-fill" /> {{ $t('board.unlockedLevels') }} ·
                     {{ levels.map((id) => $t(`levels.${id}.displayName`)).join(' · ') }}
                 </p>
-                <p v-if="speed">
+                <p v-if="speed === 'play'" class="play-unlock">
+                    <i class="bi-play-fill" /> {{ $t('board.playUnlocked') }}
+                </p>
+                <p v-else-if="speed">
                     <i class="bi-lightning-fill" /> {{ $t('board.unlockedSpeed') }} ·
-                    {{
-                        speed === 'fast'
-                            ? $t('board.fastSpeed')
-                            : speed === 'turbo'
-                              ? $t('board.turboSpeed')
-                              : $t('board.playSpeed')
-                    }}
+                    {{ speed === 'fast' ? $t('board.fastSpeed') : $t('board.turboSpeed') }}
                 </p>
                 <button
                     class="color"
@@ -242,6 +239,12 @@ const labels = {
 h2 {
     font: 600 clamp(1.7rem, 6vw, 2.25rem) var(--display);
     margin: 14px 0;
+}
+.play-unlock {
+    background: #fff1df;
+    color: #98360e;
+    padding: 10px 12px;
+    border-radius: 16px;
 }
 .prize {
     border-radius: 20px;

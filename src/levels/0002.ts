@@ -5,6 +5,7 @@ export default {
     hint: 'true',
     description: 'In this level we have to place one arrow',
     unlocksLevels: ['0003'],
+    unlocksSpeed: 'play' as const,
     unlocksInstructions: ['LEFT'],
     targets: [{ requires: ['DOWN', 'JMP1'], blocksUsed: 2, cycles: 6, maxConcurrency: 1 }],
     bestStats: {
