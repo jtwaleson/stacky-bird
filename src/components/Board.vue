@@ -368,11 +368,13 @@
                                         {{ item }}
                                     </li>
                                 </transition-group>
-                                <img
-                                    :src="plumage.src"
-                                    alt=""
-                                    :class="{ flap: bird.flappingImage }"
-                                />
+                                <div class="flyer">
+                                    <img
+                                        :src="plumage.src"
+                                        alt=""
+                                        :class="{ flap: bird.flappingImage }"
+                                    />
+                                </div>
                             </div>
                         </template>
                         <div
@@ -1170,6 +1172,7 @@ const birdStyle = (entity: Bird | Creep) => {
             gridColumn: 1,
             gridRow: 1,
             display: 'grid',
+            '--row-above': `calc(${(entity.y ?? 1) - 1} * (100% + var(--gap)))`,
             translate: `calc(${(entity.x ?? 1) - 1} * (100% + var(--gap))) calc(${(entity.y ?? 1) - 1} * (100% + var(--gap)))`,
         }
     }
@@ -2434,6 +2437,12 @@ onBeforeUnmount(() => {
     --ledge-x: 0%;
     --ledge-y: 0%;
     --turn: 1;
+}
+.flyer {
+    position: absolute;
+    inset: 0;
+}
+.falling .flyer {
     animation: cliff 850ms both;
 }
 .falling.right {
@@ -2443,8 +2452,21 @@ onBeforeUnmount(() => {
     --ledge-x: -118%;
     --turn: -1;
 }
+/* The grid cell stays still while the flyer moves. Once the bird clears
+   the top rim, hide the part of its descent that is behind the board. */
 .falling.up {
-    --ledge-y: -110%;
+    --rim: calc(var(--row-above) + 1.5 * var(--gap) + 4px);
+    --ledge-y: calc(-108% - var(--rim));
+    animation: behind-rim 850ms step-end both;
+}
+@keyframes behind-rim {
+    0% {
+        clip-path: none;
+    }
+    32%,
+    100% {
+        clip-path: inset(-400% -200% calc(100% + var(--rim)) -200%);
+    }
 }
 .falling.down {
     --ledge-y: 102%;
@@ -2455,7 +2477,7 @@ onBeforeUnmount(() => {
 .falling img {
     animation: tumble 850ms both;
 }
-.falling::after {
+.falling .flyer::after {
     content: '!';
     position: absolute;
     left: 75%;
@@ -2466,7 +2488,7 @@ onBeforeUnmount(() => {
     paint-order: stroke fill;
     animation: surprise 850ms both;
 }
-.falling.up::after {
+.falling.up .flyer::after {
     top: 0;
     left: 100%;
 }
@@ -2533,10 +2555,11 @@ onBeforeUnmount(() => {
 }
 @media (prefers-reduced-motion: reduce) {
     .thebird.falling,
+    .thebird.falling .flyer,
     .thebird.falling img {
         animation: none;
     }
-    .falling::after {
+    .falling .flyer::after {
         display: none;
     }
 }
