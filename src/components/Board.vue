@@ -1,4 +1,12 @@
 <template>
+    <ConfirmDialog
+        v-if="!wikiMode"
+        v-model="confirmClear"
+        :title="$t('board.clearTitle')"
+        :message="$t('board.resetConfirm')"
+        :action="$t('board.clear')"
+        @accept="clear"
+    />
     <vue-final-modal
         v-model="showLevelCompletedModal"
         class="modal-container"
@@ -86,7 +94,7 @@
         </Teleport>
         <main
             class="game-main"
-            :inert="showLevelCompletedModal"
+            :inert="showLevelCompletedModal || confirmClear"
             v-on="dragListeners"
             @click.capture="beforeClick"
         >
@@ -96,7 +104,7 @@
                         <h3><i class="bi-grid-fill" /> {{ $t('board.blocks') }}</h3>
                         <button
                             :disabled="birdIsLoaded || stepping || !userPlacedTiles.length"
-                            @click="clearWithWarning"
+                            @click="confirmClear = true"
                             :aria-label="$t('board.clear')"
                             :title="$t('board.clear')"
                         >
@@ -525,6 +533,7 @@ import { shallowRef, toRaw } from 'vue'
 import { useRouter } from 'vue-router'
 import Instruction from './Instruction.vue'
 import SkyScene from './SkyScene.vue'
+import ConfirmDialog from './ConfirmDialog.vue'
 import BlockPicker from './BlockPicker.vue'
 import FlightResult from './FlightResult.vue'
 import cloneDeep from 'lodash/cloneDeep'
@@ -1055,6 +1064,7 @@ function handleLevelCompletedNavigation() {
 }
 
 const handleEscapeKey = (event: KeyboardEvent) => {
+    if (confirmClear.value) return
     // Don't handle if user is typing in an input field
     const target = event.target as HTMLElement
     const isInputFocused =
@@ -1607,13 +1617,7 @@ const reset = (keepStats = false, keepFailure = false) => {
     }
 }
 
-const clearWithWarning = () => {
-    const $tr = instance?.proxy?.$tr
-    const message = $tr ? $tr('board.resetConfirm') : 'board.resetConfirm'
-    if (confirm(message)) {
-        clear()
-    }
-}
+const confirmClear = ref(false)
 
 const clear = () => {
     sounds.playSoundStackClear()

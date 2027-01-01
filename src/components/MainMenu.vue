@@ -85,6 +85,13 @@
             </div>
         </header>
         <FlightMap :next="nextLevel" />
+        <ConfirmDialog
+            v-model="confirmReset"
+            :title="$t('menu.resetTitle')"
+            :message="$t('menu.resetConfirm')"
+            :action="$t('menu.resetGame')"
+            @accept="factoryReset"
+        />
         <details class="about">
             <summary>{{ $t('menu.about') }}</summary>
             <p v-html="gameDescriptionHtml" />
@@ -104,7 +111,7 @@
                     rel="noopener noreferrer"
                     ><i class="bi-github" /> {{ $t('menu.githubLink') }}</a
                 >
-                <button @click="factoryReset">{{ $t('menu.resetGame') }}</button>
+                <button @click="confirmReset = true">{{ $t('menu.resetGame') }}</button>
             </footer>
         </details>
         <vue-final-modal
@@ -144,9 +151,11 @@
 </template>
 <script setup lang="ts">
 import { usePlumage } from '../plumage'
-import { computed, getCurrentInstance, nextTick, ref, watch } from 'vue'
+import { computed, getCurrentInstance, nextTick, ref, watch, onMounted } from 'vue'
 import { VueFinalModal } from 'vue-final-modal'
 import { useStore } from '../store'
+import { useToast } from 'vue-toastification'
+import ConfirmDialog from './ConfirmDialog.vue'
 import InstructionList from './InstructionList.vue'
 import SkyScene from './SkyScene.vue'
 import BirdCollection from './BirdCollection.vue'
@@ -203,15 +212,31 @@ watch(showDemoVideoModal, (isOpen) => {
     }
 })
 
-const factoryReset = () => {
-    const $tr = instance?.proxy?.$tr
-    const confirmMessage = $tr ? $tr('menu.resetConfirm') : 'menu.resetConfirm'
-    if (confirm(confirmMessage)) {
-        const alertMessage = $tr ? $tr('menu.resetComplete') : 'menu.resetComplete'
-        alert(alertMessage)
-        localStorage.clear()
-        window.location.reload()
+const confirmReset = ref(false)
+const toast = useToast()
+const resetNotice = 'stackyBird.resetNotice'
+onMounted(() => {
+    const message = sessionStorage.getItem(resetNotice)
+    if (message) {
+        sessionStorage.removeItem(resetNotice)
+        toast.success(message, { timeout: 3000 })
     }
+})
+function factoryReset() {
+    const message = instance?.proxy?.$t('menu.resetComplete')
+    for (const key of [
+        'language',
+        'muted',
+        'plumage',
+        'levelStats',
+        'flightRecords',
+        'completedLevels',
+        ...Object.keys(store.levels),
+    ]) {
+        localStorage.removeItem(key)
+    }
+    if (message) sessionStorage.setItem(resetNotice, message)
+    window.location.reload()
 }
 </script>
 <style scoped>
