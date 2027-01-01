@@ -1,43 +1,100 @@
 <template>
-    <div class="container main-menu">
-        <header class="hero">
-            <h1>
-                <T textKey="menu.title" />
-            </h1>
-            <img class="hero-banner" src="/stacky-bird.gif" alt="Stacky Bird banner" />
-            <p class="subtitle">
-                <T textKey="menu.subtitle" />
-            </p>
-            <p class="game-description">
-                <span v-html="gameDescriptionHtml"></span>
-            </p>
-            <p class="age-note">
-                <T textKey="menu.ageNote" />
-            </p>
-            <button class="primary-btn demo-cta" type="button" @click="openDemoVideo">
-                <i class="bi-play-circle-fill" aria-hidden="true"></i>
-                <T textKey="menu.demoVideoCta" />
+    <div class="home">
+        <SkyScene />
+        <nav>
+            <div class="tally">
+                <i class="bi-star-fill" /> {{ stars }} <span></span> <i class="bi-flag-fill" />
+                {{ store.completedLevels.length }} / {{ Object.keys(store.levels).length }}
+            </div>
+            <button class="wiki" @click="$router.push('/wiki')" :aria-label="$t('menu.viewWiki')">
+                <i class="bi-book-half" /> <span>{{ $t('menu.viewWiki') }}</span>
             </button>
-            <p class="scroll-hint">
-                <T textKey="menu.scrollHint" />
+            <button @click="toggleSound" :aria-pressed="!muted" :aria-label="$t('board.sound')">
+                <i :class="muted ? 'bi-volume-mute-fill' : 'bi-volume-up-fill'" />
+            </button>
+            <label
+                ><i class="bi-globe2" /><select
+                    :aria-label="$t('menu.language')"
+                    :value="store.locale"
+                    @change="store.setLanguage(($event.target as HTMLSelectElement).value)"
+                >
+                    <option v-for="(label, lang) in store.languages" :key="lang" :value="lang">
+                        {{ label }}
+                    </option></select
+                ><b>{{ store.locale.toUpperCase() }}</b
+                ><i class="bi-chevron-down"
+            /></label>
+        </nav>
+        <header>
+            <div class="wordmark">
+                <h1 :aria-label="$t('menu.title')">Stacky <span>Bird</span></h1>
+                <p>{{ $t('menu.subtitle') }}</p>
+                <div class="cta">
+                    <button class="action" @click="$router.push('/level/' + nextLevel)">
+                        <i class="bi-play-fill" />
+                        {{
+                            store.availableLevels.length && store.completedLevels.length
+                                ? $t('menu.continue')
+                                : $t('board.playSpeed')
+                        }}
+                    </button>
+                    <button class="watch" @click="openDemoVideo">
+                        <i class="bi-play-circle-fill" /> {{ $t('menu.demoVideoCta') }}
+                    </button>
+                </div>
+            </div>
+            <div class="flight" aria-hidden="true">
+                <svg viewBox="0 0 500 320">
+                    <path
+                        d="M5 233C49 262 179 235 146 182S73 213 128 228S212 182 225 145"
+                        fill="none"
+                        stroke="#2887b5"
+                        stroke-dasharray="7 12"
+                        stroke-linecap="round"
+                        stroke-width="5"
+                    />
+                    <g stroke="white" fill="none" stroke-linecap="round" stroke-width="7">
+                        <path d="M119 110l40 -10M76 145l57 -12M422 247l32 -5" />
+                    </g>
+                    <g fill="#ffce3d" stroke="#b65c19" stroke-width="3" stroke-linejoin="round">
+                        <path
+                            id="star"
+                            d="M92 25L101 41L120 44L106 58L110 77L92 68L75 77L78 58L65 44L84 41Z"
+                        />
+                        <use href="#star" transform="translate(405 25) rotate(14) scale(.8)" />
+                        <use href="#star" transform="translate(90 256) rotate(-12) scale(.69)" />
+                    </g>
+                    <path
+                        fill="white"
+                        d="M153 23l4 14 14 4-14 4-4 14-4-14-14-4 14-4ZM428 175l6 19 18 5-18 5-6 18-5-18-19-5 19-5Z"
+                    />
+                </svg>
+                <img src="/pip.svg" alt="" />
+            </div>
+        </header>
+        <FlightMap :next="nextLevel" />
+        <details class="about">
+            <summary>{{ $t('menu.about') }}</summary>
+            <p v-html="gameDescriptionHtml" />
+            <p>{{ $t('menu.ageNote') }}</p>
+            <h2>{{ $t('menu.instructionBlocks') }}</h2>
+            <p>{{ $t('menu.instructionBlocksDescription') }}</p>
+            <InstructionList :cols="6" />
+            <p>{{ $tr('menu.hiddenInstructionsCount', { hiddenInstructionCount }) }}</p>
+            <p>
+                {{ $t('menu.metaInfo') }} <a href="https://waleson.com">waleson.com</a>
+                {{ $t('menu.metaInfoEnd') }}
             </p>
-            <p class="meta-info">
-                <T textKey="menu.metaInfo" />{{ ' ' }} <a href="https://waleson.com">waleson.com</a
-                >{{ ' ' }}
-                <T textKey="menu.metaInfoEnd" />
-            </p>
-            <p class="github-link">
+            <footer>
                 <a
                     href="https://github.com/jtwaleson/stacky-bird"
                     target="_blank"
                     rel="noopener noreferrer"
+                    ><i class="bi-github" /> {{ $t('menu.githubLink') }}</a
                 >
-                    <i class="bi-github" aria-hidden="true"></i>
-                    <T textKey="menu.githubLink" />
-                </a>
-            </p>
-        </header>
-
+                <button @click="factoryReset">{{ $t('menu.resetGame') }}</button>
+            </footer>
+        </details>
         <vue-final-modal
             v-model="showDemoVideoModal"
             class="modal-container demo-modal-container"
@@ -71,86 +128,6 @@
                 </div>
             </div>
         </vue-final-modal>
-
-        <section class="languages">
-            <h2>
-                <T textKey="menu.language" />
-            </h2>
-            <div class="language-options">
-                <button
-                    v-for="(caption, languageCode) in store.languages"
-                    :key="languageCode"
-                    @click="store.setLanguage(languageCode)"
-                    class="lang-btn"
-                    :class="{ active: store.locale === languageCode }"
-                >
-                    {{ caption }}
-                </button>
-            </div>
-        </section>
-
-        <section id="levels-section" class="levels-section">
-            <h2>
-                <T textKey="menu.levels" />
-            </h2>
-            <p v-if="store.availableLevels.length > 0">
-                <T textKey="menu.levelsDescription" />
-            </p>
-            <p v-else>
-                <T textKey="menu.allLevelsFinished" />
-            </p>
-
-            <div class="level-list-container">
-                <LevelList :levels="store.availableLevels" />
-            </div>
-
-            <p v-if="hiddenLevelCount > 0" class="hidden-count">
-                <i>
-                    <T textKey="menu.hiddenLevelsCount" :replacements="{ hiddenLevelCount }" />
-                </i>
-            </p>
-        </section>
-
-        <section class="instructions-section">
-            <div class="section-header">
-                <h2>
-                    <T textKey="menu.instructionBlocks" />
-                </h2>
-                <button class="wiki-btn" @click="$router.push('/wiki')">
-                    <i class="bi-book"></i>
-                    <T textKey="menu.viewWiki" />
-                </button>
-            </div>
-            <p>
-                <T textKey="menu.instructionBlocksDescription" />
-            </p>
-            <div class="instruction-list-wrapper">
-                <InstructionList />
-            </div>
-            <p class="hidden-count">
-                <T
-                    textKey="menu.hiddenInstructionsCount"
-                    :replacements="{ hiddenInstructionCount }"
-                />
-            </p>
-        </section>
-
-        <section class="completed-section">
-            <h2>
-                <T textKey="menu.completedLevels" /> ({{ store.completedLevels.length }} /
-                {{ Object.keys(store.levels).length }})
-            </h2>
-            <p v-if="store.completedLevels.length === 0">
-                <T textKey="menu.noLevelsFinished" />
-            </p>
-            <LevelList v-else :levels="store.completedLevels" />
-        </section>
-
-        <footer class="footer">
-            <a href="#" class="reset-link" @click.prevent="factoryReset">
-                <T textKey="menu.resetGame" />
-            </a>
-        </footer>
     </div>
 </template>
 <script setup lang="ts">
@@ -158,20 +135,23 @@ import { computed, getCurrentInstance, nextTick, ref, watch } from 'vue'
 import { VueFinalModal } from 'vue-final-modal'
 import { useStore } from '../store'
 import InstructionList from './InstructionList.vue'
-import LevelList from './LevelList.vue'
+import SkyScene from './SkyScene.vue'
+import FlightMap from './FlightMap.vue'
+import { muted, toggleSound } from '../sounds'
 
 const store = useStore()
 const instance = getCurrentInstance()
 const showDemoVideoModal = ref(false)
 const demoVideoEl = ref<HTMLVideoElement | null>(null)
 
-const hiddenLevelCount = computed(() => {
-    return (
-        Object.keys(store.levels).length -
-        (store.completedLevels.length + store.availableLevels.length)
-    )
-})
-
+const nextLevel = computed(
+    () =>
+        store.availableLevels.slice().sort((a, b) => a.name.localeCompare(b.name))[0]?.name ??
+        '0001',
+)
+const stars = computed(() =>
+    store.completedLevels.reduce((sum, l) => sum + (store.records[l.name]?.stars ?? 1), 0),
+)
 const hiddenInstructionCount = computed(() => {
     return Object.keys(store.instructions).length - store.availableInstructions.length
 })
@@ -225,122 +205,287 @@ const factoryReset = () => {
 }
 </script>
 <style scoped>
-.main-menu {
-    padding-bottom: 50px;
-    min-height: 100vh;
-    user-select: text;
+.home {
+    position: relative;
+    min-height: 100dvh;
+    padding: 24px clamp(16px, 5vw, 80px) 36px;
 }
-
-.hero {
-    margin-bottom: 40px;
-    text-align: center;
+nav,
+header,
+footer,
+.cta,
+nav button,
+nav label,
+.tally,
+.watch {
+    display: flex;
+    align-items: center;
 }
-
-.hero-banner {
-    display: block;
-    max-width: 50rem;
-    height: 160px;
-    margin: 12px auto 0;
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-sm);
-    background: #000;
+nav,
+header,
+.about {
+    max-width: 1080px;
+    margin: auto;
+    position: relative;
 }
-
-@media (max-width: 600px) {
-    .hero-banner {
-        height: 120px;
-        border-radius: 0;
-        margin-left: calc(var(--spacing-md) * -1);
-        margin-right: calc(var(--spacing-md) * -1);
-        width: calc(100% + (var(--spacing-md) * 2));
-        max-width: none;
+nav {
+    gap: 12px;
+}
+.tally,
+nav button,
+nav label {
+    height: 46px;
+    gap: 9px;
+    padding: 0 15px;
+    border-radius: 20px;
+    background: #ffffffdc;
+    box-shadow: 0 4px #388db930;
+    color: #194266;
+    font-weight: 800;
+}
+.tally {
+    margin-right: auto;
+    font-size: 17px;
+    font-variant-numeric: tabular-nums;
+}
+.tally span {
+    width: 2px;
+    height: 20px;
+    background: #d7e9f2;
+    margin: 0 4px;
+}
+.tally i:first-child {
+    color: #ffcb33;
+    -webkit-text-stroke: 1px #dc8219;
+    font-size: 22px;
+}
+.tally i:last-child {
+    color: #14a686;
+}
+.tally i.bi-flag-fill {
+    color: #1aad90;
+}
+nav i {
+    font-size: 21px;
+    line-height: 1;
+}
+nav label {
+    position: relative;
+    cursor: pointer;
+}
+nav label i:last-child {
+    font-size: 12px;
+}
+nav select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+nav label:focus-within {
+    outline: 3px solid #1855a6;
+}
+nav button:hover,
+nav label:hover {
+    background: white;
+    transform: translateY(-2px);
+}
+header {
+    height: 360px;
+    justify-content: space-between;
+    padding: 0 1.5% 12px;
+}
+.wordmark {
+    z-index: 1;
+    flex: 0 0 56%;
+}
+h1 {
+    font: 700 clamp(68px, 8.2vw, 102px)/1 var(--display);
+    letter-spacing: -0.04em;
+    text-align: left;
+    transform: rotate(-3deg);
+    color: white;
+    -webkit-text-stroke: 10px #183651;
+    paint-order: stroke fill;
+    filter: drop-shadow(0 6px 0 #183651) drop-shadow(0 6px 0 #147faf26);
+    margin: 0 0 30px;
+}
+h1 span {
+    color: #ffcf32;
+}
+.wordmark p {
+    font-size: clamp(17px, 1.7vw, 21px);
+    line-height: 1.35;
+    font-weight: 800;
+    margin: 0 0 26px;
+    color: #1c5073;
+}
+.cta {
+    gap: 18px;
+}
+.action {
+    min-width: 184px;
+    font-size: 26px;
+    padding: 12px 30px;
+}
+.action i {
+    font-size: 32px;
+    line-height: 1;
+}
+.watch {
+    gap: 8px;
+    padding: 12px 16px;
+    background: #ffffffa8;
+    border-radius: 17px;
+    font-size: 17px;
+}
+.watch i {
+    font-size: 21px;
+    color: #256eb3;
+}
+.watch:hover {
+    background: white;
+}
+.flight {
+    width: 46%;
+    position: absolute;
+    right: 1%;
+    aspect-ratio: 500/320;
+}
+.flight svg {
+    width: 100%;
+    height: 100%;
+}
+.flight img {
+    position: absolute;
+    width: 62%;
+    left: 28%;
+    top: 10%;
+    animation: float 3s ease-in-out infinite alternate;
+    filter: drop-shadow(0 10px 0 #1777a821);
+}
+@keyframes float {
+    from {
+        transform: translateY(-5px) rotate(2deg);
+    }
+    to {
+        transform: translateY(12px) rotate(-4deg);
     }
 }
-
-.subtitle {
-    font-size: 1.2rem;
-    color: var(--heading-color);
-}
-
-.game-description {
-    max-width: 60rem;
-    margin: 16px auto 0;
-    line-height: 1.5;
+.about {
+    margin: 28px auto;
     text-align: left;
+    max-width: 730px;
+    user-select: text;
 }
-
-.game-description :deep(.opcode-pill) {
-    display: inline-block;
-    padding: 2px 10px;
-    margin: 0 2px;
-    border-radius: 999px;
-    border: 1px solid var(--border-color);
-    background: rgba(255, 255, 255, 0.7);
-    font-family:
-        ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New',
-        monospace;
-    font-size: 0.95em;
-    letter-spacing: 0.03em;
-    white-space: nowrap;
+summary {
+    cursor: pointer;
+    text-align: center;
+    color: #476988;
+    font-weight: 800;
 }
-
-.age-note {
-    max-width: 60rem;
-    margin: 12px auto 0;
-    color: var(--text-light);
-    font-size: 0.98rem;
-    text-align: left;
+footer {
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
 }
-
-.github-link {
-    max-width: 60rem;
-    margin: 12px auto 0;
-    text-align: left;
+footer button {
+    color: var(--danger-color);
+    background: white;
+    font-size: 12px;
 }
-
-.github-link a {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--text-color);
-    text-decoration: none;
-    font-weight: normal;
+@media (max-width: 850px) {
+    header {
+        padding-left: 0;
+    }
+    .cta {
+        gap: 8px;
+    }
+    .watch {
+        font-size: 15px;
+        padding: 10px;
+    }
+    .action {
+        font-size: 21px;
+        min-width: 138px;
+        padding: 10px 16px;
+    }
 }
-
-.github-link a:hover {
-    text-decoration: underline;
+@media (max-width: 700px) {
+    .home {
+        padding: 16px 14px 26px;
+    }
+    nav {
+        gap: 7px;
+    }
+    .wiki span {
+        display: none;
+    }
+    .tally,
+    nav button,
+    nav label {
+        height: 40px;
+        font-size: 14px;
+        gap: 5px;
+        padding: 0 10px;
+        border-radius: 15px;
+    }
+    nav i {
+        font-size: 18px;
+    }
+    .tally {
+        padding: 0 9px;
+    }
+    .tally span {
+        margin: 0 1px;
+    }
+    header {
+        height: 382px;
+        display: block;
+        padding: 0;
+    }
+    .flight {
+        width: 250px;
+        top: 7px;
+        right: 50%;
+        translate: 50% 0;
+    }
+    .wordmark {
+        position: relative;
+        text-align: center;
+        padding-top: 162px;
+    }
+    h1 {
+        font-size: clamp(48px, 12.8vw, 68px);
+        -webkit-text-stroke-width: 6px;
+        margin-bottom: 20px;
+        text-align: center;
+        filter: drop-shadow(0 4px #183651);
+    }
+    .wordmark p {
+        margin-bottom: 18px;
+        font-size: 16px;
+    }
+    .cta {
+        justify-content: center;
+        gap: 14px;
+    }
 }
-
-.github-link i {
-    font-size: 1.1em;
+@media (max-width: 374px) {
+    .tally i {
+        font-size: 16px;
+    }
+    .watch,
+    .action {
+        font-size: 15px;
+        min-width: auto;
+    }
+    .watch {
+        padding: 10px 6px;
+    }
 }
-
-.demo-cta {
-    margin-top: 10px;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 12px 24px;
-    font-size: 1.1rem;
-    box-shadow: var(--shadow-md);
-}
-
-.demo-cta i {
-    font-size: 1.2em;
-}
-
-.scroll-hint {
-    margin-top: 8px;
-    color: var(--text-light);
-    font-size: 0.95rem;
-    font-style: italic;
-}
-
-.meta-info {
-    font-size: 0.9rem;
-    color: var(--text-light);
-}
-
 /* Screen-reader only */
 .sr-only {
     position: absolute;
@@ -429,107 +574,5 @@ const factoryReset = () => {
         padding: 12px;
         overflow: auto;
     }
-}
-
-.language-options {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 20px;
-}
-
-.lang-btn {
-    background: white;
-    border: 1px solid var(--border-color);
-    color: var(--text-color);
-    padding: 8px 16px;
-    border-radius: 20px;
-    transition: all 0.2s;
-}
-
-.lang-btn:hover {
-    background: var(--bg-color);
-    border-color: var(--primary-color);
-}
-
-.lang-btn.active {
-    background: var(--primary-color);
-    color: white;
-    border-color: var(--primary-color);
-}
-
-.levels-section,
-.instructions-section,
-.completed-section {
-    margin-bottom: 40px;
-}
-
-.section-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 15px;
-    margin-bottom: 10px;
-}
-
-.section-header h2 {
-    margin: 0;
-}
-
-.wiki-btn {
-    padding: 10px 20px;
-    background: var(--primary-color);
-    color: white;
-    border: none;
-    border-radius: var(--radius-sm);
-    font-size: 1rem;
-    font-weight: 500;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    transition: all 0.2s;
-}
-
-.wiki-btn:hover {
-    background: var(--primary-hover);
-    transform: translateY(-2px);
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
-}
-
-.wiki-btn i {
-    font-size: 1.1rem;
-}
-
-.instruction-list-wrapper {
-    background: #e0d8d0;
-    /* Slightly darker than page bg */
-    padding: 20px;
-    border-radius: var(--radius-md);
-    width: 100%;
-    overflow: hidden;
-    /* Since InstructionList is grid */
-}
-
-.hidden-count {
-    margin-top: 10px;
-    color: var(--text-light);
-}
-
-.footer {
-    margin-top: 60px;
-    text-align: center;
-    border-top: 1px solid var(--border-color);
-    padding-top: 20px;
-}
-
-.reset-link {
-    color: var(--danger-color);
-    font-size: 0.8rem;
-    opacity: 0.7;
-}
-
-.reset-link:hover {
-    opacity: 1;
 }
 </style>
