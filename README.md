@@ -51,7 +51,7 @@ Playing and debugging
 ----
 
 - Choose Start or Continue, or pick a puzzle on the flight map. The first flight needs no blocks. The last bird to land on FINI ends the run automatically.
-- Pick a block and tap multiple cells, or drag a block onto the board. Drag a placed block to move it. Hold Ctrl or Command to copy it. Tap a placed block with the eraser to remove it.
+- Pick a block and tap multiple cells, or drag a block onto the board. Drag a placed block to move it. Hold Ctrl or Command to copy it. Right-click a placed block or tap it with the eraser to remove it.
 - Tap an empty cell with no block selected to search by code or description. Use the arrow keys and Enter to choose. Escape clears a placement tool.
 - Use Step or Space for your first two flights. Completing 0002 unlocks Play on all levels. Then use Space to play or pause, `]` to step and `[` to step back. Press B on a highlighted square to toggle a breakpoint. History keeps the last 256 cycles. Choose a row to rewind to the state before that cycle.
 - After a crash, inspect the route and rewind or edit the solution. Stop resets the run and keeps your blocks.

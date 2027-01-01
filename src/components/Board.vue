@@ -453,6 +453,7 @@
                                         preview.origin.y === levelTile.y,
                                 }"
                                 @click="editPlaced(levelTile)"
+                                @contextmenu.prevent="deletePlacedInstruction(levelTile)"
                                 :highlighted="
                                     (levelTile.userPlaced || highlightSource === 'keyboard') &&
                                     highlightedSquareX === levelTile.x &&
@@ -1285,9 +1286,8 @@ const {
 )
 
 const deletePlacedInstruction = (placedInstruction: Tile) => {
-    if (birdIsLoaded.value) {
+    if (!placedInstruction.userPlaced || birdIsLoaded.value || stepping.value || props.wikiMode)
         return
-    }
     sounds.playSoundBlockRemove()
     userPlacedTiles.value = userPlacedTiles.value.filter((item) => item !== placedInstruction)
     completedTestCases.value = {}
