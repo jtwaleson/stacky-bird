@@ -11,30 +11,85 @@ from art import rect, clamp, WHITE
 
 HERE = Path(__file__).parent
 # Start (seconds), scene, incoming flash intensity, camera shake (pixels).
-# Timings follow the hits in score.flac. Each scene starts at local t=0.
+# The first horn interrupts the morning. The original chase and all its hits
+# slide together so the landing stays locked to the brass fanfare.
+MORNING = 8.5
+REACTION = MORNING + 2.4
+ACTION_OFFSET = MORNING
 CUTS = [
     (0, shots.intro, 0, 0),
-    (2, shots.missing, 0.65, 20),
-    (3.6, shots.serious, 0.2, 7),
-    (6, shots.chase, 0.68, 19),
-    (7.5, shots.yolo, 0.37, 12),
-    (10, shots.phone, 0.56, 16),
-    (14, shots.flock, 0.55, 19),
-    (17.5, shots.jump, 0.35, 10),
-    (21.35, shots.home, 0.85, 15),
-    (23.5, shots.year, 0.3, 14),
-    (27, shots.play, 0.86, 23),
+    (3.6, shots.nest, 0, 0),
+    (MORNING, shots.missing, 0.55, 17),
+    (REACTION, shots.serious, 0, 0),
+    (ACTION_OFFSET + 6, shots.chase, 0.68, 19),
+    (ACTION_OFFSET + 7.5, shots.yolo, 0.37, 12),
+    (ACTION_OFFSET + 10, shots.phone, 0.56, 16),
+    (ACTION_OFFSET + 14, shots.flock, 0.55, 19),
+    (ACTION_OFFSET + 17.5, shots.jump, 0.35, 10),
+    (ACTION_OFFSET + 21.35, shots.home, 0.85, 15),
+    (ACTION_OFFSET + 23.5, shots.year, 0.3, 14),
+    (ACTION_OFFSET + 27, shots.play, 0.86, 23),
 ]
-END = 30
-# Mid-shot accents for the scowl, jump and landing.
+END = ACTION_OFFSET + 30
 HITS = [
-    (4, 0.54, 20),
-    (8.05, 0.26, 15),
-    (11.5, 0.28, 9),
-    (12.95, 0.28, 9),
-    (18, 0.45, 21),
-    (20.56, 0.95, 30),
+    (ACTION_OFFSET + 4, 0.54, 20),
+    (ACTION_OFFSET + 8.05, 0.26, 15),
+    (ACTION_OFFSET + 11.5, 0.28, 9),
+    (ACTION_OFFSET + 12.95, 0.28, 9),
+    (ACTION_OFFSET + 18, 0.45, 21),
+    (ACTION_OFFSET + 20.56, 0.95, 30),
 ]
+
+
+def soundtrack(output):
+    """Mix the two original cues on the same clock used for shot previews."""
+    # The twig pickup and the cut to the nest each get a plucked phrase.
+    # Reuse the bass drop from the jump under the startled close-up.
+    tracks = [
+        (
+            0,
+            0,
+            5,
+            0,
+            "asetrate=36000,aresample=48000,volume=9dB,afade=t=out:st=3.6:d=1.6",
+        ),
+        (0, 0, 5, 3.55, "atempo=0.82,volume=9dB,afade=t=out:st=3.1:d=1.5"),
+        (1, 0, 3.96, MORNING - 2, "afade=t=out:st=3.2:d=0.76"),
+        (
+            1,
+            17.96,
+            19.65,
+            REACTION - 0.04,
+            "volume=-10dB,afade=t=in:d=0.04,afade=t=out:st=0.72:d=0.97",
+        ),
+        (1, 3.25, 30, ACTION_OFFSET + 3.25, "afade=t=in:d=0.67"),
+    ]
+    filters = []
+    for i, (source, start, stop, at, effects) in enumerate(tracks):
+        filters.append(
+            f"[{source}:a]atrim=start={start}:end={stop},asetpts=PTS-STARTPTS,"
+            f"{effects},adelay={round(1000*at)}:all=1[a{i}]"
+        )
+    channels = "".join(f"[a{i}]" for i in range(len(tracks)))
+    filters.append(f"{channels}amix=inputs={len(tracks)}:normalize=0")
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-y",
+            "-i",
+            str(HERE / "morning.flac"),
+            "-i",
+            str(HERE / "score.flac"),
+            "-filter_complex",
+            ";".join(filters),
+            "-c:a",
+            "pcm_s24le",
+            str(output),
+        ],
+        check=True,
+    )
 
 
 def frame(time, width):
@@ -137,6 +192,7 @@ def main():
         return
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
+        soundtrack(folder / "mix.wav")
         segments = []
         fps = args.fps
         with concurrent.futures.ProcessPoolExecutor(args.jobs) as pool:
@@ -176,7 +232,7 @@ def main():
                 "-ss",
                 str(segments[0][0]),
                 "-i",
-                str(HERE / "score.flac"),
+                str(folder / "mix.wav"),
                 "-t",
                 str(segments[-1][1] - segments[0][0]),
                 "-map",

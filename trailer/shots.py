@@ -1,8 +1,14 @@
 """Shot choreography. Every function receives local time in seconds."""
 
 from math import sin, cos, pi
+import cairo
 from art import (
     ROOT,
+    PARTICLES,
+    gradient,
+    fill,
+    line,
+    rgb,
     WHITE,
     GOLD,
     NAVY,
@@ -51,66 +57,275 @@ def ghost(c, x, y, size, t):
     draw(c, GHOST, x, y, size)
 
 
-def intro(c, t):
-    sky(c, t, True)
-    # The only figure on the horizon is the parent.
-    z = 1 + 0.25 * t + 0.4 * smooth((t - 1.6) / 0.4)
-    transform(c, 960, 680, z)
-    glow(c, 0, 20, 325, "ffe197", 0.76)
-    box(c, -90, 0, 180, 360, 34, "132345")
-    box(c, -90, -8, 180, 45, 19, "ffc042")
-    box(c, -90, -8, 180, 30, 18, "fff6c1")
-    bird(c, 0, -58 + sin(t * 3) * 4, 166, t * 0.32)
+def leaf(c, x, y, size, angle):
+    transform(c, x, y, size, angle)
+    c.move_to(0, 0)
+    c.curve_to(12, -34, 61, -26, 86, 0)
+    c.curve_to(59, 29, 17, 28, 0, 0)
+    fill(c, "398e74")
+    c.move_to(0, 0)
+    c.curve_to(12, -34, 61, -26, 86, 0)
+    fill(c, "95d86d")
+    line(c, 0, 0, 63, 0, 3, "236962")
     c.restore()
-    vignette(c, 0.92)
-    title(c, "ONE LONELY BIRD.", 960, 300, 108 + t * 7, SILVER, 1350)
-    rect(c, 0, 0, 1920, 1080, "030817", 1 - smooth(t / 0.65))
-    rect(c, 0, 0, 1920, 1080, "030817", smooth((t - 1.82) / 0.18))
+
+
+def twig(c, x, y, angle, size=1):
+    transform(c, x, y, size, angle)
+    c.translate(73, -10)
+    for w, col in [(17, "543044"), (10, "c67a43")]:
+        line(c, -106, 12, 122, -6, w, col)
+        line(c, 68, -1, 96, -45, w, col)
+    leaf(c, 118, -6, 0.86, 0.27)
+    leaf(c, 95, -42, 0.7, -0.5)
+    c.restore()
+
+
+def morning(c, t):
+    # A slow pan across three layers of hills, with dust in the sunlight.
+    c.set_source(
+        gradient(
+            0, 1080, [(0, "397bb8"), (0.33, "ffd1a3"), (0.65, "ffefba"), (1, "fa9767")]
+        )
+    )
+    c.paint()
+    x = 1420 - t * 16
+    glow(c, x, 419, 595, "fff8cb", 1)
+    dot(c, x, 419, 119, "fff9d6")
+    for u, v, z, k in PARTICLES[:10]:
+        transform(c, u * 2100 - 120 - 9 * t, 180 + v * 360, 0.52 + z * 0.66)
+        c.scale(1, 0.54)
+        for dx, dy, r in [
+            (-133, 0, 48),
+            (-72, -18, 76),
+            (0, -55, 114),
+            (108, -16, 75),
+            (174, 4, 43),
+        ]:
+            c.arc(dx, dy, r, 0, 2 * pi)
+            c.new_sub_path()
+        fill(c, "fffbed", 0.55)
+        c.restore()
+    for i, col in enumerate(["efa185", "c9827a", "61888c", "35767a"]):
+        for u, v, z, k in PARTICLES[:33]:
+            x = (u * 3400 - t * (16 + i * 9)) % 3400 - 720
+            y = 945 + i * 115 - abs(x - 960) * 0.12 + v * 92
+            dot(c, x, y, 300 + z * 117, col)
+    for u, v, z, k in PARTICLES[:70]:
+        dot(
+            c,
+            u * 1960 - 6 * t,
+            980 - (v * 900 + t * 18) % 900,
+            1 + 3 * k,
+            "fffcd7",
+            0.47 + 0.28 * sin(2 * t + 40 * z),
+        )
+
+
+def branch(c, x, y, flip=False):
+    transform(c, x, y, 1)
+    if flip:
+        c.scale(-1, 1)
+    for thickness, col in [(135, "492b42"), (112, "864742"), (76, "b86841")]:
+        c.set_line_cap(cairo.LINE_CAP_ROUND)
+        c.move_to(-1450, 380)
+        c.curve_to(-820, -130, -570, 130, 0, 0)
+        c.set_line_width(thickness)
+        c.set_source_rgb(*rgb(col))
+        c.stroke()
+    line(c, -214, 39, 125, -29, 42, "83403a")
+    leaf(c, 109, -25, 1.34, 0.1)
+    leaf(c, 81, -20, 1, -1.15)
+    for i in range(6):
+        leaf(c, -70 - 157 * i, 86 + (i % 2) * 18, 1.1 + 0.08 * i, 1.14 + i % 3 * 0.42)
+    c.restore()
+
+
+def intro(c, t):
+    morning(c, t)
+    # The beak reaches the loose sprig just as he pitches forward.
+    transform(c, 960, 540, 1 + 0.046 * t)
+    branch(c, 128, 222)
+    branch(c, 902, 783)
+    collect = smooth((t - 0.52) / 1.44)
+    fly = smooth((t - 2.11) / 1.95)
+    bend = smooth((t - 1.42) / 0.55) * (1 - smooth((t - 2.1) / 0.47))
+    x = -652 + 452 * collect + 1420 * fly
+    y = 28 + 61 * collect + 54 * bend - 315 * sin(fly * pi * 0.77) + 11 * sin(t * 4.8)
+    angle = 0.58 * bend - 0.24 * sin(pi * fly)
+    bird(c, x, y, 324, t * 0.69, angle=angle)
+    # Rotate the grasp point with the bird so the twig stays in his beak.
+    grip_x = x + 89 * cos(angle) - 10 * sin(angle)
+    grip_y = y + 89 * sin(angle) + 10 * cos(angle)
+    grip = smooth((t - 1.78) / 0.19)
+    twig(
+        c,
+        mix(-144, grip_x, grip),
+        mix(202, grip_y, grip),
+        -0.03 + (0.3 + 0.10 * sin(6 * t)) * grip,
+    )
+    c.restore()
+    vignette(c, 0.42)
+    rect(c, 0, 0, 1920, 1080, "030817", 1 - smooth(t / 0.85))
+
+
+def nest(c, t):
+    morning(c, 3.6 + t)
+    transform(c, 960, 540, 0.89 + 0.036 * t)
+    branch(c, 10, 321, True)
+    # The two sides of the woven rim sit on opposite sides of the young birds.
+    transform(c, 248, 87, 1)
+    c.scale(1, 0.245)
+    dot(c, 0, 0, 511, "623442")
+    dot(c, 0, 0, 470, "432639")
+    c.restore()
+    for i in range(5):
+        rise = ease((t - 1.44 - i * 0.18) / 0.77)
+        bird(
+            c,
+            -109 + i * 177,
+            141 - 131 * rise + sin(7 * t + i) * 11,
+            185,
+            t * 0.64,
+            i + 1,
+            angle=0.12 * sin(i + t * 3),
+            left=True,
+        )
+    for layer in range(6):
+        width = 269 + 45 * layer
+        y = 271 - 42 * layer
+        box(c, 248 - width, y, 2 * width, 85, 42, "68323b")
+        box(
+            c,
+            251 - width,
+            y + 5,
+            2 * width - 9,
+            62,
+            31,
+            "c27a44" if layer % 2 else "b6643a",
+        )
+        for i in range(7):
+            x = 248 - width + 55 + (2 * width - 134) * i / 7
+            line(
+                c,
+                x,
+                y + 34,
+                x + width * 0.29,
+                y + 27 + 17 * sin(i * 3 + layer),
+                12,
+                "f5af60",
+            )
+    # Interlace shorter sticks over the long supporting boughs.
+    for i, (u, v, z, k) in enumerate(PARTICLES[:55]):
+        y = 82 + v * 239
+        x = 248 + (u - 0.5) * (915 - 1.6 * (y - 82))
+        transform(c, x, y, 0.84 + z * 0.44, (k - 0.5) * 0.8)
+        line(c, -91, 3, 95, -3, 25, "763b34")
+        line(c, -91, 0, 95, -6, 16, ["ba6235", "e0974f", "cf7943"][i % 3])
+        line(c, -90, -5, -4, -7, 4, "ffbd70")
+        c.restore()
+    leaf(c, 606, 165, 1.29, 0.17)
+    leaf(c, 620, 139, 0.93, -0.62)
+    leaf(c, -115, 167, 1.09, 2.52)
+    # Set the twig down, then lift away to see the chicks peeking over the rim.
+    arrive = ease(t / 1.82)
+    leave = smooth((t - 2.07) / 0.86)
+    x = -1340 + 1030 * arrive - 185 * leave
+    y = -159 - 138 * sin(arrive * pi) + 180 * arrive - 79 * leave + 12 * sin(4 * t)
+    angle = 0.5 * smooth((t - 1.35) / 0.48) - 0.57 * leave
+    bird(c, x, y, 383, t * 0.64, angle=angle)
+    release = smooth((t - 1.81) / 0.33)
+    twig(
+        c,
+        mix(x + 103 * cos(angle) - 14 * sin(angle), -199, release),
+        mix(y + 103 * sin(angle) + 14 * cos(angle), 131, release),
+        0.1 + (0.22 + 0.09 * sin(t * 5)) * (1 - release),
+    )
+    # A tiny heart, then a shadow passes over the branch.
+    if 2.67 < t < 4.2:
+        age = t - 2.67
+        transform(
+            c,
+            -206,
+            -115 - 93 * age,
+            0.84 * ease(age / 0.34) * (1 - smooth((age - 1.1) / 0.45)) + 0.001,
+        )
+        c.move_to(0, 47)
+        c.curve_to(-115, -27, -29, -83, 0, -34)
+        c.curve_to(29, -83, 115, -27, 0, 47)
+        fill(c, "ff504e")
+        c.restore()
+    c.restore()
+    vignette(c, 0.43)
+    rect(c, 0, 0, 1920, 1080, "180f39", 0.86 * smooth((t - 4.03) / 0.87))
 
 
 def missing(c, t):
     sky(c, t)
     glow(c, 960, 420, 940, "8131dd", 0.55)
-    transform(c, 960, 410, 1.08 - t * 0.075)
+    transform(c, 960, 410, 1.05 - 0.038 * t)
     for i in range(-2, 3):
         x = i * 322
         y = (
             abs(i) * 25
-            + 20 * sin(i + t * 2)
-            - 470 * smooth((t - 1.14 + 0.09 * abs(i)) / 0.48)
+            + 17 * sin(i + t * 2)
+            - 635 * smooth((t - 1.56 + 0.1 * abs(i)) / 0.86)
         )
-        ghost(c, x, y - 64, 264, t + i)
+        ghost(c, x, y - 64 - 370 * (1 - ease(t / 0.48)), 264, t + i)
         # Each captive is inside a moving bubble.
-        glow(c, x, y + 80, 160, "bc7cff", 0.85)
-        dot(c, x, y + 80, 102, "170733", 0.65)
-        ring(c, x, y + 80, 103, 6, "e2adff", 0.94)
-        bird(c, x, y + 80, 167, t, i + 3, angle=0.1 * sin(i * 2 + t * 4))
+        capture = smooth((t - 0.2) / 0.4)
+        glow(c, x, y + 80, 160, "bc7cff", capture * 0.85)
+        dot(c, x, y + 80, 102, "170733", capture * 0.65)
+        ring(c, x, y + 80, 103, 6, "e2adff", capture * 0.94)
+        bird(c, x, y + 80, 167, t, i + 3, angle=0.1 * sin(i * 2 + t * 4), left=True)
     c.restore()
     vignette(c)
-    title(c, "FIVE MISSING KIDS.", 960, 795, 137 + 5 * t, METAL, 1540, depth=12)
-    flare(c, 320 + t * 740, 881, 180, 0.7)
+    title(
+        c, "THEN THEY CAME FOR HIS KIDS.", 960, 795, 106 + 5 * t, METAL, 1590, depth=12
+    )
+    flare(c, 320 + t * 558, 874, 180, 0.7)
 
 
 def serious(c, t):
-    sky(c, t)
-    hit = ease((t - 0.38) / 0.18)
-    glow(c, 590, 500, 1180, "f34315", hit * 0.94)
-    rush(c, t, 420, 560, hit * 0.9)
-    w = 820 + 215 * t + 252 * hit
-    # Snap from a worried close-up to a scowl on the hit.
-    x = 403 - 95 * hit
-    bird(c, x, 578, w, t * 0.4, angle=-0.08 + 0.18 * hit, angry=t > 0.41)
-    if t > 0.42:
-        flare(c, x + w * 0.24, 578 - w * 0.02, 280, (1 - smooth((t - 0.42) / 0.88)))
-    vignette(c, 0.86)
-    if t > 0.4:
-        transform(
-            c, 1370, 535, 1 + 0.28 * (1 - ease((t - 0.4) / 0.22)) + 0.03 * t, -0.055
+    sky(c, t * 0.15)
+    # Hold the gasp for a second. Only then change the expression and
+    # swing the camera sideways to make room for the punch line.
+    resolve = smooth((t - 1.02) / 0.58)
+    hold = smooth(t / 1.12)
+    impact = ease((t - 1.56) / 0.18)
+    glow(c, 916, 491, 1080, "83deff", 0.6 * (1 - resolve))
+    glow(c, 590, 500, 1180, "f34315", resolve * 0.94)
+    rush(c, t * 0.06, 950, 530, 0.41 * (1 - resolve))
+    rush(c, t, 420, 560, resolve * 0.9)
+    w = 773 + 223 * hold + 175 * resolve + 171 * impact + 70 * max(t - 1.6, 0)
+    x = 830 - 66 * hold - 462 * resolve
+    y = 588 - 69 * hold + 51 * resolve
+    bird(
+        c,
+        x,
+        y,
+        w,
+        0.053 * t + 0.32 * max(0, t - 1.14),
+        angle=-0.05 - 0.11 * hold + 0.26 * resolve,
+        resolve=resolve,
+    )
+    for i in range(3):
+        leaf(
+            c,
+            1340 + i * 202 - 108 * t,
+            111 + i * 226 + 119 * t,
+            (1.14 - 0.21 * i) * (1 - resolve) + 0.001,
+            t * 1.03 + 2 * i,
         )
+    if t > 1.6:
+        flare(c, x + w * 0.24, y - w * 0.02, 280, 1 - smooth((t - 1.6) / 0.88))
+    vignette(c, 0.86)
+    if t >= 1.6:
+        transform(c, 1370, 535, 1 + 0.20 * (1 - impact) + 0.03 * (t - 1.6), -0.055)
         title(c, "NO MORE", 0, -169, 126, SILVER, 802, depth=11)
-        if t > 0.78:
+        if t > 1.98:
             title(c, "MISTER", 0, -18, 142, SILVER, 806, depth=11)
-        if t > 1.12:
+        if t > 2.32:
             title(c, "NICE BIRD.", 0, 160, 169, METAL, 850, depth=11)
         c.restore()
 

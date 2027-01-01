@@ -30,7 +30,7 @@ See it in action!
 The year of the bird
 ----
 
-[Watch the 30-second trailer](public/stacky-bird-trailer.mp4) · [Edit or render the trailer](trailer/README.md)
+[Watch the trailer](public/stacky-bird-trailer.mp4) · [Edit or render the trailer](trailer/README.md)
 
 Demo video
 ----

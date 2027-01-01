@@ -187,11 +187,16 @@ PALETTES = [
 
 
 @lru_cache(None)
-def feathers(skin, res, angry):
+def feathers(skin, res, angry, animate_face):
     body = PIP
     for a, b in zip(PALETTES[0].split(), PALETTES[skin].split()):
         body = body.replace("#" + a, "#" + b)
-    if angry:
+    if animate_face:
+        # Keep the plumage and goggles. Draw eyes, brows and beak as moving
+        # vector paths below the wing instead of caching a new SVG per frame.
+        start = body.index('<ellipse cx="242"')
+        body = body[:start] + body[body.index("<g>", start) :]
+    elif angry:
         # Tilt both brows toward the beak and close the smile. The game SVG is untouched.
         start = body.index('<path d="M207 140')
         end = body.index("<g>", start)
@@ -208,12 +213,58 @@ def feathers(skin, res, angry):
     )
 
 
-def bird(c, x, y, w, t, skin=0, angle=0, left=False, angry=False):
+def reaction(c, resolve):
+    """From wide-eyed shock (0) to the chase expression (1)."""
+    ink = "193650"
+    c.save()
+    c.translate(-155, -117)
+    c.translate(173, 119)
+    c.rotate(math.radians(-8))
+    c.translate(-173, -119)
+    for x, y, w, h in [(188, 121, 13, 20), (242, 113, 11, 18)]:
+        transform(c, x, y, 1)
+        c.scale(mix(20, w, resolve), mix(24, h, resolve))
+        dot(c, 0, 0, 1.14, ink)
+        dot(c, 0, 0, 1, WHITE)
+        c.restore()
+        transform(c, x + 3 * (1 - resolve), y - 3 * (1 - resolve), 1)
+        c.scale(mix(8, w + 2, resolve), mix(12, h + 2, resolve))
+        dot(c, 0, 0, 1, ink)
+        c.restore()
+        dot(c, x + 4, y - 8, 3, WHITE)
+    c.set_line_cap(cairo.LINE_CAP_ROUND)
+    line(c, 165, mix(99, 92, resolve), 204, mix(89, 114, resolve), 7 + 6 * resolve, ink)
+    line(c, 230, mix(85, 108, resolve), 254, mix(93, 87, resolve), 7 + 6 * resolve, ink)
+    for x, y in [(163, 146), (263, 138)]:
+        transform(c, x, y, 1)
+        c.scale(12, 7)
+        dot(c, 0, 0, 1, "ff9170")
+        c.restore()
+    # The beak closes and flattens as his brows come down.
+    gape = 1 - resolve
+    c.move_to(207, 146)
+    c.curve_to(214, 126, 245, 122, 260, 143)
+    c.curve_to(246, 157 + 29 * gape, 218, 162 + 30 * gape, 207, 146)
+    c.close_path()
+    c.set_line_width(5)
+    c.set_source_rgb(*rgb(ink))
+    c.stroke_preserve()
+    fill(c, "ff9132")
+    c.move_to(210, 145)
+    c.curve_to(224, 137, 242, 138, 257, 144)
+    c.curve_to(240, 144 + 35 * gape, 222, 144 + 35 * gape, 210, 145)
+    fill(c, ink)
+    c.restore()
+
+
+def bird(c, x, y, w, t, skin=0, angle=0, left=False, angry=False, resolve=None):
     transform(c, x, y, w / 310, angle)
     if left:
         c.scale(-1, 1)
-    body, wing = feathers(skin, 1440 if w > 440 else 480, angry)
+    body, wing = feathers(skin, 1440 if w > 440 else 480, angry, resolve is not None)
     draw(c, body, 0, 0, 310)
+    if resolve is not None:
+        reaction(c, resolve)
     c.translate(-20, 21)
     c.rotate(0.17 - 0.37 * math.cos(t * 23 + skin))
     draw(c, wing, 20, -21, 310)
