@@ -1,38 +1,34 @@
 Order: (impact 1 high, 4 low) (effort 1 low, 4 high)
 
+Open
+
 * [ ] 1 1 add a toggle for a door (bootstrap icon door open and locked)
 * [ ] 1 1 fix bug with stuttering bird
 * [ ] 1 1 fix logic of multi-bird on dieBird and finish
 * [ ] 1 1 phone to give stack item to another bird answering the phone
 * [ ] 1 2 create levels for picking up numbers in mazes
-* [ ] 1 2 create pop-up menu for instruction selector (not draggable)
-* [ ] 1 3 create puzzles for logic, summing, reverting
 * [ ] 1 3 group levels into age brackets?
-* [ ] 2 1 unlock different speed setting after the GEQ1 level
 * [ ] 2 1 visualize the tech tree somehow
 * [ ] 2 2 add instructions for TAKN, DRPN
-* [ ] 2 3 add a favicon
-* [ ] 2 3 add music / effects
+* [ ] 2 3 add background music
 * [ ] 2 3 create a level editor for quick level creation
-* [ ] 2 3 mobile friendly
 * [ ] 2 3 music levels, different notes, very horizontal levels
-* [ ] 2 4 add animations when hovering over instructions
 * [ ] 2 4 create a new bird icon
 * [ ] 3 2 add LICENSE
-* [ ] 3 2 create an English text inventory, if not found, raise an error
-* [ ] 3 2 instruction: LTCH flip-flop (bootstrap-icon: share)
-* [ ] 3 3 add efficiency meters and scoring per level
 * [ ] 3 3 complete keyboard navigation
-* [ ] 3 3 instruction: inc/dev current register
+* [ ] 3 3 add instructions to increment and decrement the current register
 * [ ] 3 4 compare solutions with friends / share screen with teachers etc.
-* [ ] 3 4 create a shitload of levels
+* [ ] 3 4 create more levels
 * [ ] 3 4 register over multiple fields (instructions affects field next to it)
-* [ ] 4 1 add ROTA operator to rotate put the top item of the stack on the bottom
+* [ ] 4 1 add ROTA to move the top stack item to the bottom
 * [ ] 4 1 refactor grid layout for buttons on tiles
 * [ ] 4 3 create static integrity checks so that compilation fails if not all information is correct
 * [ ] 4 3 instruction: dump the entire stack here, restore it when picking up
 * [ ] 4 4 check with unit tests if all levels can be rendered
 * [ ] 4 4 instruction: JMPB to go to a named sub-board
+
+Completed
+
 * [x] 1 1 add DUMP instruction to dump/fetch a number, so that we can make DUP2
 * [x] 1 1 add bootstrap icon support for instruction symbols
 * [x] 1 1 add timer block where the bird gets stuck for a couple of turns
@@ -50,12 +46,14 @@ Order: (impact 1 high, 4 low) (effort 1 low, 4 high)
 * [x] 1 2 position the stack next to the bird
 * [x] 1 2 the bird is not on finished when the level is finished
 * [x] 1 3 add translation files
+* [x] 1 3 create puzzles for branching (2007), summing (2011–2012) and reversing numbers (2014)
 * [x] 1 3 create a validator runner to validates all test cases and shows progress to the user
 * [x] 1 3 level6 till 10, various mazes
 * [x] 2 1 add "no blocks are available for this level" placeholder for level 1
 * [x] 2 1 add gh pages deployment
 * [x] 2 1 double click board item to remove
 * [x] 2 1 show objective per level
+* [x] 2 1 unlock play speed at 0006, fast at 0009 and turbo at 2011
 * [x] 2 1 use tooltips to show information about instructions
 * [x] 2 2 animations / messages when level is completed or the bird dies
 * [x] 2 2 fix level structure for arrows
@@ -63,15 +61,22 @@ Order: (impact 1 high, 4 low) (effort 1 low, 4 high)
 * [x] 2 2 fix the bug where pre-filling state does not work
 * [x] 2 2 prevent editing while playing
 * [x] 2 2 refactor levels so that they are just javascript files instead of Vue components
-* [x] 2 3 show modal block selector when clicking on an empty tile
+* [x] 2 3 add a favicon
+* [x] 2 3 add sound effects for instructions, board edits and level outcomes
+* [x] 2 3 support mobile layouts and tap controls
+* [x] 2 3 show a searchable instruction picker when clicking or tapping an empty tile
+* [x] 2 4 animate draggable and placed instructions on hover
 * [x] 3 1 add "factory reset" menu button to clear everything
 * [x] 3 2 add vue router
+* [x] 3 2 fail translation validation when English keys are missing
 * [x] 3 2 droppable indicator on the board (highlight where instructions can be placed)
+* [x] 3 2 add a left/right flip-flop instruction (FLP2, originally proposed as LTCH)
 * [x] 3 2 instruction: JUMP to physically jump over two fields
 * [x] 3 2 nice in-game menu with icons
 * [x] 3 2 think about level tech tree (0xxx -> movement, 1xxx -> stack, 2xxx multi-bird)
 * [x] 3 3 instruction: PRTL to jump to another place on the board
 * [x] 3 3 instruction: pop number on register
+* [x] 3 3 track and compare blocks used, cycles and peak bird count per level
 * [x] 3 3 visualize the amount of levels remaining, and hide them fog-of-war style
 * [x] 4 1 bug fix: field is draggable
 * [x] 4 2 move board item by dragging it
