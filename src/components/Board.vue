@@ -677,7 +677,7 @@
                                     {{ item }}
                                 </li>
                             </transition-group>
-                            <img :src="getBirdImageSource(bird)" />
+                            <img src="/pip.svg" alt="" :class="{ flap: bird.flappingImage }" />
                         </div>
                     </template>
                     <div
@@ -687,7 +687,7 @@
                         :class="creep.direction"
                         :style="birdStyle(creep)"
                     >
-                        <img src="@/assets/flappy1.png" />
+                        <img src="/ghost.svg" alt="" />
                     </div>
                     <template v-for="(levelTile, index) in allTiles" :key="index">
                         <Instruction
@@ -732,8 +732,6 @@ import { useRouter } from 'vue-router'
 import Instruction from './Instruction.vue'
 import InstructionList from './InstructionList.vue'
 import { useToast } from 'vue-toastification'
-import flappy1 from '@/assets/flappy1.png'
-import flappy2 from '@/assets/flappy2.png'
 import cloneDeep from 'lodash/cloneDeep'
 import { VueFinalModal } from 'vue-final-modal'
 import * as sounds from '../sounds'
@@ -1661,13 +1659,6 @@ const drop = (x: number, y: number, event: DragEvent) => {
     }
     completedTestCases.value = {}
     saveBoardToLocalStorage()
-}
-
-const getBirdImageSource = (bird: Bird) => {
-    if (bird.flappingImage || shouldStopPlaying.value) {
-        return flappy1
-    }
-    return flappy2
 }
 
 const allowDrop = (event: DragEvent) => {
@@ -2849,7 +2840,6 @@ onBeforeUnmount(() => {
     width: 100%;
     height: 100%;
     user-select: none;
-    filter: invert(1) grayscale(100%);
 }
 
 .creep img,
@@ -2858,6 +2848,13 @@ onBeforeUnmount(() => {
     height: 100%;
 }
 
+.thebird img.flap {
+    translate: 0 -4%;
+}
+.thebird img {
+    scale: 1.25;
+    transition: translate 0.13s;
+}
 .moving {
     transition: margin ease-in-out 100ms;
 }

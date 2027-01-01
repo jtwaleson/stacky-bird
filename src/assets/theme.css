@@ -1,45 +1,35 @@
+@import '@fontsource-variable/fredoka';
+@import '@fontsource-variable/nunito';
+
 :root {
-    /* Colors */
-    --bg-color: #f4f6f8; /* Light gray-blue, cool tone for better contrast */
-    --text-color: #2c3e50; /* Darker blue-gray */
-    --text-light: #5f6c7b; /* Darker secondary text */
-    --heading-color: #2c3e50;
-
-    --primary-color: #8f7a66;
-    --primary-hover: #7f6a56;
-
-    --secondary-color: #bbada0;
-
-    --accent-color: #edc22e; /* 2048 yellow/gold or similar */
-    --accent-blue: #007bff;
-    --accent-green: #28a745;
-
-    --card-bg: #ffffff;
-    --board-bg: #bbada0;
-    --field-bg: #cdc1b4;
-
-    --danger-color: #dc3545;
-
-    /* Spacing */
+    --bg-color: #f5fbff;
+    --text-color: #214766;
+    --text-light: #496d89;
+    --heading-color: #153658;
+    --primary-color: #2264ca;
+    --primary-hover: #174da3;
+    --secondary-color: #deedfb;
+    --accent-color: #ffbf30;
+    --accent-blue: #2874e4;
+    --accent-green: #098160;
+    --card-bg: #fff;
+    --board-bg: #a4d3e9;
+    --field-bg: #ecf8ff;
+    --danger-color: #c64052;
     --spacing-xs: 4px;
     --spacing-sm: 8px;
     --spacing-md: 16px;
     --spacing-lg: 24px;
     --spacing-xl: 32px;
-
-    /* Borders */
-    --radius-sm: 4px;
-    --radius-md: 6px;
-    --radius-lg: 8px;
-
-    /* Shadows */
-    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.24);
-    --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
-    --shadow-lg: 0 10px 20px rgba(0, 0, 0, 0.19), 0 6px 6px rgba(0, 0, 0, 0.23);
-
-    /* Font */
-    --font-main: 'Clear Sans', 'Helvetica Neue', Arial, sans-serif;
-    --font-mono: 'Lucida Sans Typewriter', 'Lucida Console', monospace;
+    --radius-sm: 12px;
+    --radius-md: 18px;
+    --radius-lg: 26px;
+    --shadow-sm: 0 3px 0 #184d8114;
+    --shadow-md: 0 5px 0 #174b7612, 0 12px 30px #194a7410;
+    --shadow-lg: 0 18px 56px #174b7626;
+    --font-main: 'Nunito Variable', sans-serif;
+    --display: 'Fredoka Variable', sans-serif;
+    --font-mono: ui-monospace, monospace;
 }
 
 body {
@@ -64,6 +54,9 @@ h3,
 h4,
 h5,
 h6 {
+    font-family: var(--display);
+    font-weight: 600;
+    line-height: 1.15;
     color: var(--heading-color);
     margin-top: 0;
 }
@@ -78,7 +71,7 @@ h2 {
     font-size: 1.8rem;
     margin-bottom: var(--spacing-sm);
     margin-top: var(--spacing-lg);
-    border-bottom: 2px solid #dce2e8; /* Lighter border */
+
     padding-bottom: var(--spacing-xs);
 }
 
@@ -100,7 +93,10 @@ button {
     font-family: var(--font-main);
     font-size: 1rem;
     font-weight: bold;
-    transition: all 0.2s ease;
+    transition:
+        transform 0.16s,
+        background 0.16s,
+        box-shadow 0.16s;
 }
 
 button:disabled {
@@ -164,4 +160,54 @@ button:disabled {
 
 .Vue-Toastification__container.top-right {
     top: 100px !important;
+}
+
+button {
+    color: inherit;
+    font-weight: 800;
+}
+button:active:not(:disabled) {
+    transform: translateY(2px);
+}
+button:focus-visible,
+a:focus-visible,
+summary:focus-visible,
+select:focus-visible {
+    outline: 3px solid #0050bd;
+    outline-offset: 4px;
+}
+.action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border-radius: 20px;
+    padding: 14px 26px;
+    background: #ff704b;
+    border: 2px solid #972f29;
+    color: white;
+    text-shadow: 0 2px #ad302a77;
+    box-shadow:
+        0 5px #b33e30,
+        inset 0 3px #ffffff57;
+    font: 600 1.4rem var(--display);
+}
+.action:hover {
+    transform: translateY(-3px);
+    background: #ff603f;
+    text-decoration: none;
+}
+.action:active {
+    transform: translateY(3px);
+    box-shadow: 0 2px #b33e30;
+}
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+    }
 }
