@@ -1,5 +1,6 @@
 <template>
     <div
+        ref="wrapper"
         class="instruction-wrapper"
         :class="{ 'field-highlighted': highlighted }"
         :style="boardLocationStyle"
@@ -46,7 +47,7 @@
 </template>
 <script setup lang="ts">
 import { usePlumage } from '../plumage'
-import { computed, getCurrentInstance } from 'vue'
+import { computed, getCurrentInstance, ref, watch } from 'vue'
 import { useStore } from '../store'
 
 const { current: plumage } = usePlumage()
@@ -69,6 +70,7 @@ const props = withDefaults(
         userPlaced?: boolean
         instructionClass?: string
         state?: number | null
+        activation?: number
         highlighted?: boolean
         outgoingDirections?: Direction[]
     }>(),
@@ -82,6 +84,39 @@ const props = withDefaults(
     },
 )
 
+const wrapper = ref<HTMLElement>()
+watch(
+    () => props.activation,
+    (cycle, _, onCleanup) => {
+        const el = wrapper.value
+        if (!cycle || !el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+        // Pulse the wrapper independently from placement and hover on the tile.
+        const pulse = el.animate(
+            [
+                { transform: 'scale(1)', filter: 'brightness(1)', boxShadow: '0 0 0 0 #ffffff00' },
+                {
+                    transform: 'scale(.94)',
+                    filter: 'brightness(1.16)',
+                    boxShadow: '0 0 0 3px #ffffffcc',
+                    offset: 0.27,
+                },
+                {
+                    transform: 'scale(1.045)',
+                    filter: 'brightness(1.08)',
+                    boxShadow: '0 0 0 4px #ffffff55',
+                    offset: 0.6,
+                },
+                {
+                    transform: 'scale(1)',
+                    filter: 'brightness(1)',
+                    boxShadow: '0 0 0 5px #ffffff00',
+                },
+            ],
+            { duration: 240, easing: 'ease-out' },
+        )
+        onCleanup(() => pulse.cancel())
+    },
+)
 const instance = getCurrentInstance()
 const store = useStore()
 
@@ -122,6 +157,7 @@ const classObject = computed(() => {
     width: 100%;
     aspect-ratio: 1;
     container-type: inline-size;
+    border-radius: 23%;
     min-width: 0;
     align-self: center;
     z-index: 10;

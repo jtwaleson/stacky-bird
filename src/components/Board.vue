@@ -389,6 +389,7 @@
                         <template v-for="(levelTile, index) in allTiles" :key="index">
                             <Instruction
                                 v-if="levelTile.symbol && levelTile.name && levelTile.description"
+                                :activation="activations[address(levelTile.x, levelTile.y)]"
                                 :symbol="levelTile.symbol as string"
                                 :name="levelTile.name as string"
                                 :description="levelTile.description as string"
@@ -670,6 +671,10 @@ const rewards = ref<{ levels: string[]; blocks: string[]; speed?: string; record
     record: false,
 })
 
+const activations = ref<Record<string, number>>({})
+function activate(cell: string) {
+    activations.value[cell] = cyclesCount.value
+}
 const breakpoints = ref(new Set<string>())
 const marking = ref(false)
 const pausedAt = ref('')
@@ -715,6 +720,7 @@ function clearTrace() {
 function rewind(index = frames.value.length - 1) {
     const frame = frames.value[index]
     if (!frame || stepping.value || showLevelCompletedModal.value) return
+    activations.value = {}
     frames.value = frames.value.slice(0, index)
     failure.value = null
     pausedAt.value = ''
@@ -747,13 +753,15 @@ function selectTest(test: TestCase) {
     reset()
     selectedTestCase.value = test
 }
+const travelMs = computed(() =>
+    activeMode.value === 'lightning' ? 0 : playing.value ? speed.value * 0.82 : 68,
+)
 const boardStyle = computed(() => ({
     'grid-template-columns': `repeat(${props.cols}, minmax(0,1fr))`,
     'grid-template-rows': `repeat(${props.rows}, minmax(0,1fr))`,
     'aspect-ratio': `${props.cols}/${props.rows}`,
     '--ratio': props.cols / props.rows,
-    '--travel':
-        (activeMode.value === 'lightning' ? 0 : playing.value ? speed.value * 0.82 : 68) + 'ms',
+    '--travel': travelMs.value + 'ms',
 }))
 const ultraFastButtonUnlocked = computed(() => store.availableSpeeds.includes('turbo'))
 const fastButtonUnlocked = computed(() => store.availableSpeeds.includes('fast'))
@@ -1240,18 +1248,14 @@ const moveBird = (bird: Bird, distance = 1): Promise<void> | void => {
         return dieBird('errors.outOfBoard', bird, undefined, bird.direction)
     }
 
-    // Check for wall
-    for (const tile of allTiles.value) {
-        if (tile.name === 'DOOR' && !tile.state && tile.x === newX && tile.y === newY) {
-            return dieBird('errors.lockedDoor', bird, undefined, bird.direction)
-        }
-        if (tile.name === 'BLCK' && tile.x === newX && tile.y === newY) {
-            // Bird stays at current position (last valid square before wall)
-            // Don't move the bird, just update visual state and die
-            bird.birdClasses.length = 0
-            bird.birdClasses.push(toRaw(bird.direction))
-            return dieBird('errors.hitWall', bird, undefined, bird.direction)
-        }
+    const destination = allTiles.value.find((tile) => tile.x === newX && tile.y === newY)
+    if (destination?.name === 'DOOR' && !destination.state) {
+        return dieBird('errors.lockedDoor', bird, undefined, bird.direction)
+    }
+    if (destination?.name === 'BLCK') {
+        bird.birdClasses.length = 0
+        bird.birdClasses.push(toRaw(bird.direction))
+        return dieBird('errors.hitWall', bird, undefined, bird.direction)
     }
 
     // Move bird
@@ -1266,6 +1270,7 @@ const moveBird = (bird: Bird, distance = 1): Promise<void> | void => {
             return dieBird('errors.ghostCaught', bird)
         }
     }
+    if (!destination && !props.wikiMode) void sounds.playSoundGlide(travelMs.value)
 }
 
 const dieBird = async (
@@ -1411,10 +1416,7 @@ async function pump() {
     stepping.value = true
     try {
         while (!disposed && !shouldStopPlaying.value && (playing.value || pendingSteps.value)) {
-            if (!playing.value) {
-                pendingSteps.value--
-                sounds.playSoundSpeedStep()
-            }
+            if (!playing.value) pendingSteps.value--
             await step()
         }
     } finally {
@@ -1456,9 +1458,6 @@ const step = async () => {
     if (birds.value.length > maxBirdConcurrency.value) {
         maxBirdConcurrency.value = birds.value.length
     }
-    // Manual stepping already has a cue. In automatic playback give the
-    // whole flock a single light tick when crossing open space.
-    let ticked = false
     // New birds join on the next cycle. Removing one cannot skip its sibling.
     for (const bird of [...birds.value]) {
         if (disposed || stopping || !birds.value.includes(bird)) return
@@ -1476,10 +1475,7 @@ const step = async () => {
             input.value.length === originalInput.value.length &&
             instruction?.name === 'STRT'
 
-        if (!instruction && playing.value && !props.wikiMode && !ticked) {
-            ticked = true
-            void sounds.playSoundGlide()
-        }
+        if (instruction) activate(birdCell(bird))
         if (!isFirstStep && instruction && instruction.name) {
             sounds.playSoundForInstruction(instruction.name).catch(() => {
                 // Ignore sound errors
@@ -1506,7 +1502,8 @@ const step = async () => {
         if (disposed || stopping || showLevelCompletedModal.value || !birds.value.length) return
         if (!birds.value.includes(bird)) continue
         if (shouldMove === 'SKIP') {
-            // PRTI/PRTO already teleported the bird, so skip moveBird
+            // A portal also lights up its exit, which has no execution cycle.
+            activate(birdCell(bird))
             await sleep(2 * speed.value)
             if (!disposed && !stopping) await moveBird(bird)
         } else if (shouldMove === 'JUMP') {
@@ -1567,6 +1564,7 @@ const resetButton = async () => {
 }
 
 const reset = (keepStats = false, keepFailure = false) => {
+    activations.value = {}
     if (!keepStats && !keepFailure) {
         clearTrace()
         runInventory.value = Object.keys(store.availableInstructionsMap)

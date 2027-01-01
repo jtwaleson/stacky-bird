@@ -3,6 +3,7 @@ import type * as Audio from 'tone'
 
 let Tone: typeof Audio
 let synth: Audio.PolySynth<Audio.Synth> | undefined
+let glide: Audio.PolySynth<Audio.Synth> | undefined
 let noiseSynth: Audio.NoiseSynth | undefined
 let membraneSynth: Audio.PolySynth<Audio.MembraneSynth> | undefined
 let ready: Promise<void> | undefined
@@ -31,6 +32,10 @@ async function initAudio() {
         },
     }).toDestination()
 
+    glide = new Tone.PolySynth(Tone.Synth, {
+        oscillator: { type: 'sine' },
+        envelope: { attack: 0.003, decay: 0.045, sustain: 0, release: 0.035 },
+    }).toDestination()
     noiseSynth = new Tone.NoiseSynth({
         noise: { type: 'white' },
         envelope: {
@@ -57,7 +62,7 @@ async function ensureAudio() {
     ready ??= initAudio().catch(() => {
         ready = undefined
         // Audio can be unavailable until the next interaction.
-        synth = noiseSynth = membraneSynth = undefined
+        glide = synth = noiseSynth = membraneSynth = undefined
     })
     await ready
 }
@@ -194,24 +199,25 @@ export async function playSoundSpawn() {
     synth?.triggerAttackRelease('G5', '0.1', Tone.now() + 0.1)
 }
 
-// Speed button clicks
+// A short, soft tap on arrival. Merge simultaneous birds and limit turbo
+// runs without delaying the board or queuing up sounds after a pause.
 let lastGlide = -Infinity
-export async function playSoundGlide() {
+export async function playSoundGlide(travelMs: number) {
     if (muted.value) return
     await ensureAudio()
-    if (!synth || muted.value) return
+    if (!glide || muted.value) return
     const now = Tone.now()
-    // Limit rapid turbo runs to a gentle pulse.
     if (now - lastGlide < 0.05) return
     lastGlide = now
-    synth.triggerAttackRelease('E5', 0.025, now, 0.18)
+    glide.triggerAttackRelease(
+        720,
+        0.055,
+        now + Math.max(0, (travelMs * 0.75) / 1000 - Tone.getContext().lookAhead),
+        0.46,
+    )
 }
 
-export async function playSoundSpeedStep() {
-    await ensureAudio()
-    synth?.triggerAttackRelease('C4', '0.08', Tone.now())
-}
-
+// Speed button clicks
 export async function playSoundSpeedPlay() {
     await ensureAudio()
     synth?.triggerAttackRelease('E4', '0.05', Tone.now())
