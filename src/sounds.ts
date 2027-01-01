@@ -1,22 +1,27 @@
-// 8-bit sound effects system using Tone.js
-import * as Tone from 'tone'
+import { ref } from 'vue'
+import type * as Audio from 'tone'
 
-let initialized = false
-let synth: Tone.Synth | null = null
-let noiseSynth: Tone.NoiseSynth | null = null
-let membraneSynth: Tone.MembraneSynth | null = null
+let Tone: typeof Audio
+let synth: Audio.PolySynth<Audio.Synth> | undefined
+let noiseSynth: Audio.NoiseSynth | undefined
+let membraneSynth: Audio.PolySynth<Audio.MembraneSynth> | undefined
+let ready: Promise<void> | undefined
+export const muted = ref(localStorage.getItem('muted') === 'true')
 
-// Initialize audio context and synthesizers
+export function toggleSound() {
+    muted.value = !muted.value
+    localStorage.setItem('muted', String(muted.value))
+    if (Tone) Tone.getDestination().mute = muted.value
+    if (!muted.value) void playSoundDirection()
+}
+
+// Share a single startup and use separate voices for overlapping cues.
 async function initAudio() {
-    if (initialized) return
-
-    // Resume audio context if suspended (browser requirement)
-    if (Tone.context.state === 'suspended') {
-        await Tone.context.resume()
-    }
-
-    // Create synthesizers for different sound types
-    synth = new Tone.Synth({
+    Tone = await import('tone')
+    await Tone.start()
+    Tone.getDestination().mute = muted.value
+    Tone.getDestination().volume.value = -13
+    synth = new Tone.PolySynth(Tone.Synth, {
         oscillator: { type: 'square' }, // 8-bit square wave
         envelope: {
             attack: 0.005,
@@ -35,7 +40,7 @@ async function initAudio() {
         },
     }).toDestination()
 
-    membraneSynth = new Tone.MembraneSynth({
+    membraneSynth = new Tone.PolySynth(Tone.MembraneSynth, {
         pitchDecay: 0.05,
         octaves: 4,
         oscillator: { type: 'square' },
@@ -45,15 +50,28 @@ async function initAudio() {
             sustain: 0,
         },
     }).toDestination()
-
-    initialized = true
 }
 
-// Ensure audio is initialized before playing
 async function ensureAudio() {
-    if (!initialized) {
-        await initAudio()
-    }
+    if (muted.value) return
+    ready ??= initAudio().catch(() => {
+        ready = undefined
+        // Audio can be unavailable until the next interaction.
+        synth = noiseSynth = membraneSynth = undefined
+    })
+    await ready
+}
+
+let noiseStart = 0
+function noise(duration: number, delay = 0) {
+    if (!noiseSynth) return
+    noiseStart = Math.max(noiseStart + 0.001, Tone.now() + delay)
+    noiseSynth.triggerAttackRelease(duration, noiseStart)
+}
+
+export async function playNote() {
+    await ensureAudio()
+    synth?.triggerAttackRelease('C4', '8n')
 }
 
 // Stack operations
@@ -104,7 +122,7 @@ export async function playSoundBlockRemove() {
 
 export async function playSoundBlockMove() {
     await ensureAudio()
-    noiseSynth?.triggerAttackRelease('0.03')
+    noise(0.03)
 }
 
 // Direction changes
@@ -123,7 +141,7 @@ export async function playSoundYolo() {
     synth?.triggerAttackRelease('D4', '0.03', Tone.now() + 0.09)
     synth?.triggerAttackRelease('A5', '0.03', Tone.now() + 0.12)
     synth?.triggerAttackRelease('F4', '0.04', Tone.now() + 0.15)
-    noiseSynth?.triggerAttackRelease('0.05', Tone.now() + 0.19)
+    noise(0.05, 0.19)
 }
 
 // Math operations
@@ -210,7 +228,7 @@ export async function playSoundDeath() {
     synth?.triggerAttackRelease('C5', '0.1', Tone.now() + 0.2)
     synth?.triggerAttackRelease('B4', '0.1', Tone.now() + 0.3)
     synth?.triggerAttackRelease('A4', '0.15', Tone.now() + 0.4)
-    noiseSynth?.triggerAttackRelease('0.2', Tone.now() + 0.5)
+    noise(0.2, 0.5)
 }
 
 // Level completion
@@ -310,8 +328,8 @@ export async function playSoundForInstruction(instructionName: string) {
         case 'STRT':
             await playSoundStart()
             break
-        case 'FINI':
-            await playSoundFinish()
+        case 'NOTE':
+        case 'FINI': // Played by the instruction or completion handler
             break
 
         // Sorting/reversing

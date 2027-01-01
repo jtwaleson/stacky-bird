@@ -1,5 +1,5 @@
 <template>
-    <Board v-bind="store.levels[levelName]" />
+    <Board :key="levelName" v-bind="store.levels[levelName]" />
 </template>
 <script setup lang="ts">
 import { useStore } from '../store'

@@ -14,12 +14,15 @@
     "maxConcurrency": "Cantidad de Pájaros",
     "noBlocksAvailable": "No hay bloques disponibles",
     "ourBest": "Objetivo",
+    "pause": "Pausa",
     "performanceStats": "Estadísticas de Rendimiento",
     "playSpeed": "Reproducir",
     "resetConfirm": "Esto reiniciará tu nivel, ¿estás seguro?",
     "searchBlocks": "Buscar bloques...",
     "selectBlock": "Selecciona un bloque",
     "showHint": "Mostrar pista",
+    "sound": "Sonido",
+    "step": "Paso",
     "tapHint": "Toca el tablero para colocar un bloque.",
     "tapHintDesktop": "Toca el tablero para colocar un bloque, o arrastra desde la izquierda.",
     "testCaseDone": "¡Caso de prueba {testCaseIndex} hecho!",
@@ -99,7 +102,7 @@
     "0001": {
       "description": "En este nivel no tenemos que construir nada todavía",
       "displayName": "Y así comienza",
-      "hint": "¡Simplemente presiona el botón de reproducir!"
+      "hint": "Pulsa Jugar para volar a la meta. Paso avanza una casilla a la vez."
     },
     "0002": {
       "description": "En este nivel tenemos que colocar una flecha",

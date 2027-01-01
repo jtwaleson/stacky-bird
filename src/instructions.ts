@@ -19,39 +19,6 @@
  * https://www.fileformat.info/info/unicode/block/miscellaneous_symbols/utf8test.htm
  * */
 
-interface ToneSynth {
-    triggerAttackRelease: (note: string, duration: string) => void
-    toDestination: () => ToneSynth
-}
-
-interface ToneContext {
-    state: string
-    resume: () => Promise<void>
-}
-
-interface ToneModule {
-    Synth: new () => { toDestination: () => ToneSynth }
-    context: ToneContext
-}
-
-let synth: ToneSynth | null = null
-let Tone: ToneModule | null = null
-
-async function getSynth(): Promise<ToneSynth> {
-    if (!Tone) {
-        // Lazy import Tone.js only when needed (after user gesture)
-        Tone = await import('tone')
-    }
-    if (!synth) {
-        synth = new Tone.Synth().toDestination()
-        // Resume AudioContext if it's suspended (required after user gesture)
-        if (Tone.context.state === 'suspended') {
-            await Tone.context.resume()
-        }
-    }
-    return synth
-}
-
 import { toRaw } from 'vue'
 import isEqual from 'lodash/isEqual'
 import { sleep } from './util'
@@ -400,7 +367,7 @@ export default {
     JMP1: {
         symbol: '⤼',
         description: 'instructions.JMP1',
-        async execute(bird: Bird, board: Board) {
+        async execute(bird: Bird) {
             if (bird.x === null || bird.y === null) {
                 return
             }
@@ -417,23 +384,6 @@ export default {
             }
             // Slow down during jump - match animation duration
             await sleep(800)
-
-            // Move 2 tiles (jump over one)
-            if (bird.direction === 'down') {
-                bird.y += 2
-            } else if (bird.direction === 'up') {
-                bird.y -= 2
-            } else if (bird.direction === 'left') {
-                bird.x -= 2
-            } else if (bird.direction === 'right') {
-                bird.x += 2
-            }
-
-            // Allow animation to finish visually before removing class
-            // The position update above snaps the grid position.
-            // Ideally we sync this.
-            // Since we sleep BEFORE update, the animation runs while x is old.
-            // At end of sleep, x updates, and we remove class.
 
             const jumpingIndex = bird.birdClasses.indexOf('jumping')
             if (jumpingIndex !== -1) {
@@ -647,8 +597,7 @@ export default {
         description: 'instructions.NOTE',
         async execute() {
             //play a middle 'C' for the duration of an 8th note
-            const synthInstance = await getSynth()
-            synthInstance.triggerAttackRelease('C4', '8n')
+            void sounds.playNote()
         },
         instructionClass: 'D',
     },

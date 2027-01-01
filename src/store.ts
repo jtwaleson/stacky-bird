@@ -126,7 +126,7 @@ export const useStore = defineStore('main', {
             return result
         },
         availableSpeeds(): Speed[] {
-            const speeds: Speed[] = []
+            const speeds: Speed[] = ['play']
             const completedLevels = this.completedLevels
             for (const level of completedLevels) {
                 if (level.unlocksSpeed && !speeds.includes(level.unlocksSpeed)) {

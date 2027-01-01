@@ -14,12 +14,15 @@
     "maxConcurrency": "Amount of Birds",
     "noBlocksAvailable": "No blocks available",
     "ourBest": "Target",
+    "pause": "Pause",
     "performanceStats": "Performance Stats",
     "playSpeed": "Play",
     "resetConfirm": "This will reset your level, are you sure?",
     "searchBlocks": "Search blocks...",
     "selectBlock": "Select a block",
     "showHint": "Show hint",
+    "sound": "Sound",
+    "step": "Step",
     "tapHint": "Tap the board to place a block.",
     "tapHintDesktop": "Tap the board to place a block, or drag from the left.",
     "testCaseDone": "Test case {testCaseIndex} done!",
@@ -99,7 +102,7 @@
     "0001": {
       "description": "In this level we don't have to build anything yet",
       "displayName": "And So It Begins",
-      "hint": "Just press the play button!"
+      "hint": "Press Play to fly to the finish. Step moves one square at a time."
     },
     "0002": {
       "description": "In this level we have to place one arrow",

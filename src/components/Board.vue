@@ -375,6 +375,18 @@
 
                 <div class="game-controls">
                     <button
+                        class="control-btn"
+                        :aria-label="$t('board.sound')"
+                        :aria-pressed="!sounds.muted.value"
+                        @click="sounds.toggleSound"
+                    >
+                        <i
+                            :class="
+                                sounds.muted.value ? 'bi-volume-mute-fill' : 'bi-volume-up-fill'
+                            "
+                        />
+                    </button>
+                    <button
                         :disabled="birdIsLoaded || playing || userPlacedTiles.length === 0"
                         class="control-btn delete-btn"
                         @click="clearWithWarning"
@@ -391,7 +403,13 @@
                         >
                             <i class="bi-stop-fill" />
                         </button>
-                        <button class="control-btn speed-btn" @click="stepButton" title="Step">
+                        <button
+                            class="control-btn speed-btn"
+                            @click="stepButton"
+                            :disabled="playing"
+                            :title="$t('board.step')"
+                            :aria-label="$t('board.step')"
+                        >
                             <i class="bi-skip-end-fill" />
                         </button>
                         <button
@@ -399,7 +417,11 @@
                             class="control-btn speed-btn"
                             :class="{ 'locked-button': !playButtonUnlocked }"
                             @click="playButtonUnlocked ? playButton() : null"
-                            :disabled="!playButtonUnlocked || (playing && !multiplePlayButtons)"
+                            :aria-label="
+                                playing && activeMode === 'regular'
+                                    ? $t('board.pause')
+                                    : $t('board.playSpeed')
+                            "
                             :title="
                                 playButtonUnlocked
                                     ? playing && activeMode === 'regular'
@@ -480,7 +502,7 @@
                     </span>
                     <ul class="test-case-tabs">
                         <li
-                            @click="selectedTestCase = testCase"
+                            @click="!birdIsLoaded && !stepping && (selectedTestCase = testCase)"
                             v-for="(testCase, idx) in validation"
                             :key="idx"
                             :class="{
@@ -727,7 +749,17 @@ const store = useStore()
 
 const selectedTestCase = ref<TestCase | null>(null)
 const speed = ref(100)
-const stepFunctionMutex = ref(false)
+let disposed = false
+const stepping = ref(false)
+const pendingSteps = ref(0)
+let stopping = false
+let restartTimer: ReturnType<typeof setTimeout> | undefined
+function restartWiki(delay: number) {
+    clearTimeout(restartTimer)
+    restartTimer = setTimeout(() => {
+        if (!disposed && props.active && !playing.value) playButton()
+    }, delay)
+}
 const showLevelCompletedModal = ref(false)
 const showBlockSelectionModal = ref(false)
 const showHintPanel = ref(false)
@@ -1305,6 +1337,12 @@ const handleEscapeKey = (event: KeyboardEvent) => {
     const isInputFocused =
         target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable
 
+    if (
+        event.key !== 'Escape' &&
+        target.closest('button,summary,select') &&
+        (event.key === 'Enter' || event.key === ' ')
+    )
+        return
     if (event.key === 'Escape') {
         if (showBlockSelectionModal.value) {
             closeBlockSelectionModal()
@@ -1324,7 +1362,7 @@ const handleEscapeKey = (event: KeyboardEvent) => {
             event.preventDefault()
             handleLevelCompletedNavigation()
         } else if (!showLevelCompletedModal.value && !showBlockSelectionModal.value) {
-            // Handle Enter for normal navigation (existing behavior)
+            // Handle Enter for normal navigation
             handleKeyboardNavigation(event)
         }
     } else if (event.key === ' ') {
@@ -1490,11 +1528,11 @@ const deletePlacedInstruction = (placedInstruction: Tile) => {
     completedTestCases.value = {}
     saveBoardToLocalStorage()
 }
-const moveBird = (bird: Bird): Promise<void> | void => {
+const moveBird = (bird: Bird, distance = 1): Promise<void> | void => {
     if (bird.x === null || bird.y === null) return
     const [xDiff, yDiff] = getXYDiff(bird.direction)
-    const newX = bird.x + xDiff
-    const newY = bird.y + yDiff
+    const newX = bird.x + xDiff * distance
+    const newY = bird.y + yDiff * distance
 
     // Check if new position is valid
     if (newX <= 0 || newY <= 0 || newX > props.cols || newY > props.rows) {
@@ -1533,11 +1571,14 @@ const moveBird = (bird: Bird): Promise<void> | void => {
 }
 
 const dieBird = async (message: string, bird: Bird, params?: Record<string, string | number>) => {
+    if (disposed || stopping) return
     shouldStopPlaying.value = true
+    pendingSteps.value = 0
     await sleep(0.5 * speed.value)
     sounds.playSoundDeath()
     bird.birdClasses.push('dead')
-    await sleep(500)
+    await sleep(350)
+    if (disposed || stopping) return
     if (!props.wikiMode) {
         const $tr = instance?.proxy?.$tr
         const translatedMessage =
@@ -1549,9 +1590,7 @@ const dieBird = async (message: string, bird: Bird, params?: Record<string, stri
     // In wiki mode, emit event and automatically restart after error
     if (props.wikiMode && props.active) {
         emit('birdDied')
-        setTimeout(() => {
-            playButton()
-        }, 1000)
+        restartWiki(1000)
     }
 }
 
@@ -1572,24 +1611,13 @@ const isTestCaseEqual = (a: TestCase | null | undefined, b: TestCase | null | un
 }
 
 const finish = () => {
-    sounds.playSoundLevelComplete()
+    if (disposed || stopping) return
 
     let allLevelsFinished = true
     let nextTestCase: TestCase | null = null
 
-    console.log('finish called', {
-        validation: props.validation,
-        completedTestCases: completedTestCases.value,
-        selectedTestCase: selectedTestCase.value,
-    })
     if (props.validation) {
         for (const testCaseIndex in props.validation) {
-            console.log(
-                'Checking testcase',
-                testCaseIndex,
-                props.validation[parseInt(testCaseIndex)],
-                selectedTestCase.value,
-            )
             if (
                 isTestCaseEqual(props.validation[parseInt(testCaseIndex)], selectedTestCase.value)
             ) {
@@ -1617,22 +1645,13 @@ const finish = () => {
         }
     }
     if (allLevelsFinished) {
-        // All test cases complete - keep bird visible
+        pendingSteps.value = 0
+        if (!props.wikiMode) sounds.playSoundLevelComplete()
         shouldStopPlaying.value = true
         if (props.wikiMode) {
-            console.log('Board finished in wiki mode, emitting finishLevel')
-            // In wiki mode, automatically restart after completion
-            reset() // Reset for wiki mode auto-restart
+            reset()
             emit('finishLevel')
-            setTimeout(() => {
-                completedTestCases.value = {}
-                if (props.validation && props.validation.length > 0) {
-                    selectedTestCase.value = props.validation[0] || null
-                }
-                if (props.active) {
-                    playButton()
-                }
-            }, 1500)
+            restartWiki(1500)
         } else {
             // Don't reset in normal mode - keep bird visible until user clicks OK
             if (props.name) {
@@ -1652,96 +1671,64 @@ const finish = () => {
         }
     } else {
         // More test cases to go - reset board for next test case (but keep stats)
+        sounds.playSoundFinish()
         reset(true)
         selectedTestCase.value = nextTestCase
     }
 }
-const playButton = () => {
-    if (playing.value && activeMode.value === 'regular') {
-        // Pause
+function togglePlayback(mode: 'regular' | 'fast' | 'lightning') {
+    if (disposed || stopping || showLevelCompletedModal.value) return
+    if (playing.value && activeMode.value === mode) {
         shouldStopPlaying.value = true
-        activeMode.value = null
         return
     }
-    sounds.playSoundSpeedPlay()
-    speed.value = 200
+    activeMode.value = mode
+    speed.value = mode === 'lightning' ? 10 : mode === 'fast' ? 60 : 245
+    if (!props.wikiMode) {
+        if (mode === 'fast') sounds.playSoundSpeedFast()
+        else if (mode === 'lightning') sounds.playSoundSpeedTurbo()
+        else sounds.playSoundSpeedPlay()
+    }
     updateFlappingSpeed()
-    if (playing.value) {
-        return
-    }
-    activeMode.value = 'regular'
+    pendingSteps.value = 0
     shouldStopPlaying.value = false
-    play()
-}
-
-const ultraFastButton = () => {
-    if (playing.value && activeMode.value === 'lightning') {
-        // Pause
-        shouldStopPlaying.value = true
-        activeMode.value = null
-        return
-    }
-    sounds.playSoundSpeedTurbo()
-    speed.value = 5
-    updateFlappingSpeed()
-    if (playing.value) {
-        return
-    }
-    activeMode.value = 'lightning'
-    shouldStopPlaying.value = false
-    play()
-}
-
-const fastButton = () => {
-    if (playing.value && activeMode.value === 'fast') {
-        // Pause
-        shouldStopPlaying.value = true
-        activeMode.value = null
-        return
-    }
-    sounds.playSoundSpeedFast()
-    speed.value = 40
-    updateFlappingSpeed()
-    if (playing.value) {
-        return
-    }
-    activeMode.value = 'fast'
-    shouldStopPlaying.value = false
-    play()
-}
-
-const stepButton = async () => {
-    sounds.playSoundSpeedStep()
-    speed.value = 200
-    updateFlappingSpeed()
-    if (playing.value) {
-        return
-    }
-    // Execute a single step
-    await step()
-}
-
-const play = async () => {
-    if (playing.value) {
-        return
-    }
     playing.value = true
-    while (playing.value) {
-        if (shouldStopPlaying.value) {
-            break
-        }
-        await step()
-    }
-    playing.value = false
+    void pump()
+}
+const playButton = () => togglePlayback('regular')
+const fastButton = () => togglePlayback('fast')
+const ultraFastButton = () => togglePlayback('lightning')
+
+function stepButton() {
+    if (disposed || stopping || playing.value || showLevelCompletedModal.value) return
+    if (pendingSteps.value >= 12) return
+    speed.value = 110
+    pendingSteps.value++
     shouldStopPlaying.value = false
-    activeMode.value = null
+    void pump()
+}
+
+// Only one task advances the board. Manual clicks during an animation are queued.
+async function pump() {
+    if (stepping.value) return
+    stepping.value = true
+    try {
+        while (!disposed && !shouldStopPlaying.value && (playing.value || pendingSteps.value)) {
+            if (!playing.value) {
+                pendingSteps.value--
+                sounds.playSoundSpeedStep()
+            }
+            await step()
+        }
+    } finally {
+        stepping.value = false
+        playing.value = false
+        pendingSteps.value = 0
+        activeMode.value = null
+        shouldStopPlaying.value = false
+    }
 }
 const step = async () => {
-    if (stepFunctionMutex.value) {
-        console.error('can not step while still stepping')
-        return
-    }
-    stepFunctionMutex.value = true
     if (birds.value.length === 0) {
         runInventory.value = Object.keys(store.availableInstructionsMap)
         input.value = []
@@ -1753,6 +1740,7 @@ const step = async () => {
         spawnBird()
         // Wait a bit to show the bird on the start block before moving
         await sleep(speed.value)
+        if (stopping || disposed) return
     }
 
     // Track cycles and max bird concurrency
@@ -1760,7 +1748,9 @@ const step = async () => {
     if (birds.value.length > maxBirdConcurrency.value) {
         maxBirdConcurrency.value = birds.value.length
     }
-    for (const bird of birds.value) {
+    // New birds join on the next cycle. Removing one cannot skip its sibling.
+    for (const bird of [...birds.value]) {
+        if (disposed || stopping || !birds.value.includes(bird)) return
         let instruction: Tile | null = null
         for (const tile of allTiles.value) {
             if (bird.x !== null && bird.y !== null && tile.x === bird.x && tile.y === bird.y) {
@@ -1799,32 +1789,15 @@ const step = async () => {
                 instruction,
             )
         }
+        if (disposed || stopping || showLevelCompletedModal.value || !birds.value.length) return
+        if (!birds.value.includes(bird)) continue
         if (shouldMove === 'SKIP') {
             // PRTI/PRTO already teleported the bird, so skip moveBird
             await sleep(2 * speed.value)
-            // Move bird one step forward to exit the destination portal and prevent infinite loop
-            if (birdIsLoaded.value && bird.x !== null && bird.y !== null) {
-                const [xDiff, yDiff] = getXYDiff(bird.direction)
-                const newX = bird.x + xDiff
-                const newY = bird.y + yDiff
-                // Only move if the new position is valid and not a wall
-                if (newX > 0 && newY > 0 && newX <= props.cols && newY <= props.rows) {
-                    let hitBlock = false
-                    for (const tile of allTiles.value) {
-                        if (tile.name === 'BLCK' && tile.x === newX && tile.y === newY) {
-                            hitBlock = true
-                            break
-                        }
-                    }
-                    if (!hitBlock) {
-                        bird.x = newX
-                        bird.y = newY
-                    }
-                }
-            }
+            if (!disposed && !stopping) await moveBird(bird)
         } else if (shouldMove === 'JUMP') {
-            // JMP1 already moved the bird and handled animation, so skip moveBird
-            // The jump animation delay is handled in the JMP1 instruction itself
+            // Validate the landing with the same collision rules as a regular move.
+            await moveBird(bird, 2)
         } else if (!birdIsLoaded.value) {
             break
         } else if (birdIsLoaded.value && shouldMove !== 'NOMOVE') {
@@ -1833,8 +1806,8 @@ const step = async () => {
     }
 
     // Sleep after movement so next step waits before executing the new tile
-    if (playing.value && !shouldStopPlaying.value) {
-        await sleep(speed.value)
+    if (!shouldStopPlaying.value) {
+        await sleep(playing.value ? speed.value : 75)
     }
 
     for (const creep of loadedCreeps.value) {
@@ -1863,26 +1836,23 @@ const step = async () => {
         for (const bird of birds.value) {
             if (bird.x === creep.x && bird.y === creep.y) {
                 await dieBird('errors.ghostCaught', bird)
-                stepFunctionMutex.value = false
                 return
             }
         }
     }
-
-    stepFunctionMutex.value = false
 }
 
 const resetButton = async () => {
     shouldStopPlaying.value = true
     activeMode.value = null
-    while (playing.value) {
-        await sleep(100)
-    }
+    stopping = true
+    pendingSteps.value = 0
+    while (stepping.value) await sleep(10)
     reset()
+    stopping = false
 }
 
 const reset = (keepStats = false) => {
-    stepFunctionMutex.value = false
     loadedCreeps.value = cloneDeep(props.creeps)
     for (const tile of userPlacedTiles.value) {
         tile.state = null
@@ -1893,6 +1863,7 @@ const reset = (keepStats = false) => {
     originalInput.value = []
     // Reset performance tracking (unless keeping stats for multi-test-case levels)
     if (!keepStats) {
+        completedTestCases.value = {}
         cyclesCount.value = 0
         maxBirdConcurrency.value = 0
     }
@@ -2039,14 +2010,14 @@ onMounted(() => {
 
     // Auto-start in wiki mode
     if (props.wikiMode && props.active) {
-        setTimeout(() => {
-            speed.value = 100
-            playButton()
-        }, 500)
+        restartWiki(500)
     }
 })
 
 onBeforeUnmount(() => {
+    disposed = true
+    shouldStopPlaying.value = true
+    clearTimeout(restartTimer)
     if (flappingInterval.value) {
         clearInterval(flappingInterval.value)
     }

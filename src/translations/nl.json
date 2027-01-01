@@ -14,12 +14,15 @@
     "maxConcurrency": "Aantal Vogels",
     "noBlocksAvailable": "Geen blokken beschikbaar",
     "ourBest": "Doel",
+    "pause": "Pauze",
     "performanceStats": "Prestatie Statistieken",
     "playSpeed": "Afspelen",
     "resetConfirm": "Dit verwijdert alles van het bord, weet je het zeker?",
     "searchBlocks": "Zoek blokken...",
     "selectBlock": "Selecteer een blok",
     "showHint": "Toon hint",
+    "sound": "Geluid",
+    "step": "Stap",
     "tapHint": "Tik op het bord om een blok te plaatsen.",
     "tapHintDesktop": "Tik op het bord om een blok te plaatsen, of sleep van links.",
     "testCaseDone": "Test {testCaseIndex} is goed!",
@@ -99,7 +102,7 @@
     "0001": {
       "description": "In dit level hoef je nog niks te doen",
       "displayName": "En zo beginnen we",
-      "hint": "Druk gewoon op de afspeelknop!"
+      "hint": "Druk op Spelen om naar de finish te vliegen. Met Stap ga je één vakje vooruit."
     },
     "0002": {
       "description": "In dit level moeten we een pijl neerzetten",
