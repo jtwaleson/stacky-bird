@@ -89,6 +89,18 @@ interface RevMap {
     down: 'up'
 }
 
+function waitForPhone(board: Board, bird: Bird, phone: 'CALL' | 'PICK') {
+    // A receiver answered later in the turn can still move on the next one.
+    const stuck = board.birds?.every(
+        (b) =>
+            !b.answered &&
+            board.allTiles?.some((t) => t.name === phone && t.x === b.x && t.y === b.y),
+    )
+    if (!board.birds || board.birds.length < 2 || stuck)
+        return board.dieBird('errors.noAnswer', bird)
+    return 'NOMOVE'
+}
+
 function arithmetic(kind: 'PLUS' | 'MINU') {
     return async (bird: Bird, board: Board) => {
         const right = bird.stack.at(-1)
@@ -195,11 +207,7 @@ export default {
                             !other.answered,
                     ),
             )
-            if (!receiver) {
-                if (!board.birds || board.birds.length < 2)
-                    return board.dieBird('errors.noAnswer', bird)
-                return 'NOMOVE'
-            }
+            if (!receiver) return waitForPhone(board, bird, 'CALL')
             const value = bird.stack.pop()!
             const flight = board.transfer?.({ kind: 'CALL', value, receiver })
             if (flight) await flight
@@ -214,11 +222,7 @@ export default {
         description: 'instructions.PICK',
         instructionClass: 'D',
         async execute(bird: Bird, board: Board) {
-            if (!bird.answered) {
-                if (!board.birds || board.birds.length < 2)
-                    return board.dieBird('errors.noAnswer', bird)
-                return 'NOMOVE'
-            }
+            if (!bird.answered) return waitForPhone(board, bird, 'PICK')
             bird.answered = false
         },
     },

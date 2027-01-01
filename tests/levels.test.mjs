@@ -117,6 +117,28 @@ test('Phones wait for each other and transfer exactly one item, including zero',
     assert.deepEqual(other.stack, [0])
     assert.equal(await ops.PICK.execute(other, board), 'NOMOVE')
 })
+test('A flock waiting on the same kind of phone cannot make progress', async () => {
+    for (const name of ['CALL', 'PICK']) {
+        const birds = [1, 3, 5].map((y) => ({ x: 2, y, stack: [0] }))
+        const allTiles = birds.map(({ x, y }) => ({ x, y, name }))
+        let error
+        const board = {
+            birds,
+            allTiles,
+            dieBird: (reason) => {
+                error = reason
+            },
+        }
+        await ops[name].execute(birds[0], board, allTiles[0])
+        assert.equal(error, 'errors.noAnswer')
+
+        error = undefined
+        if (name === 'PICK') birds[2].answered = true
+        else birds[2].x++
+        assert.equal(await ops[name].execute(birds[0], board, allTiles[0]), 'NOMOVE')
+        assert.equal(error, undefined)
+    }
+})
 test('Transfers deliver numbers only on arrival and keep subtraction in Stack order', async () => {
     const bird = { stack: [] }
     const events = []
@@ -607,15 +629,24 @@ test('Practice boards announce new tools once and keep familiar hints in the Gui
         ['2015', '2016', 'MINU', 'MINU'],
     ]) {
         const opening = guideFor(target, [], levels[source], 'opening')
-        assert.deepEqual(opening.map((page) => page.text), ['instructions.' + earned])
+        assert.deepEqual(
+            opening.map((page) => page.text),
+            ['instructions.' + earned],
+        )
         assert.ok(opening[0].unlock)
         assert.deepEqual(guideFor(target, [], undefined, 'opening'), [])
         const book = guideFor(target, [])
-        assert.deepEqual(book.map((page) => page.tiles), [[hint]])
+        assert.deepEqual(
+            book.map((page) => page.tiles),
+            [[hint]],
+        )
         assert.ok(!book[0].unlock)
     }
     const lesson = guideFor('2012', ['turbo'], levels['2011'], 'opening')
-    assert.deepEqual(lesson.map((page) => page.text), ['board.lessons.turbo', 'board.lessons.empty'])
+    assert.deepEqual(
+        lesson.map((page) => page.text),
+        ['board.lessons.turbo', 'board.lessons.empty'],
+    )
 })
 
 test('Speed lessons get their own page, survive map detours and stay on the introductory board', async () => {
