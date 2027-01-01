@@ -444,28 +444,7 @@ export default {
     JMP1: {
         symbol: '⤼',
         description: 'instructions.JMP1',
-        async execute(bird: Bird) {
-            if (bird.x === null || bird.y === null) {
-                return
-            }
-            // Ensure direction class is set (preserve if already exists)
-            const directionIndex = bird.birdClasses.findIndex(
-                (cls) => cls === 'up' || cls === 'down' || cls === 'left' || cls === 'right',
-            )
-            if (directionIndex === -1) {
-                bird.birdClasses.push(bird.direction)
-            }
-            // Add jumping class for animation
-            if (!bird.birdClasses.includes('jumping')) {
-                bird.birdClasses.push('jumping')
-            }
-            // Slow down during jump - match animation duration
-            await sleep(800)
-
-            const jumpingIndex = bird.birdClasses.indexOf('jumping')
-            if (jumpingIndex !== -1) {
-                bird.birdClasses.splice(jumpingIndex, 1)
-            }
+        async execute() {
             return 'JUMP'
         },
         instructionClass: 'C',

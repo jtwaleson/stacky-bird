@@ -375,6 +375,7 @@
                                 v-for="bird in birds"
                                 :key="bird.id"
                                 class="field thebird"
+                                :data-bird="bird.id"
                                 :class="bird.birdClasses"
                                 :style="birdStyle(bird)"
                             >
@@ -525,7 +526,7 @@
 <script setup lang="ts">
 import { useTileDrag } from '../useTileDrag'
 import { usePlumage } from '../plumage'
-import { ref, computed, onMounted, onBeforeUnmount, getCurrentInstance, watch } from 'vue'
+import { ref, nextTick, computed, onMounted, onBeforeUnmount, getCurrentInstance, watch } from 'vue'
 import { improves, targetsFor, starsFor, type Target } from '../scoring'
 import { sleep, oppositeDirection } from '../util'
 import { useStore, type LevelStats } from '../store'
@@ -779,12 +780,16 @@ function selectTest(test: TestCase) {
 const travelMs = computed(() =>
     activeMode.value === 'lightning' ? 0 : playing.value ? speed.value * 0.82 : 68,
 )
+const jumpMs = computed(() =>
+    activeMode.value === 'lightning' ? 0 : activeMode.value === 'fast' ? 155 : 480,
+)
 const boardStyle = computed(() => ({
     'grid-template-columns': `repeat(${props.cols}, minmax(0,1fr))`,
     'grid-template-rows': `repeat(${props.rows}, minmax(0,1fr))`,
     'aspect-ratio': `${props.cols}/${props.rows}`,
     '--ratio': props.cols / props.rows,
     '--travel': travelMs.value + 'ms',
+    '--jump': jumpMs.value + 'ms',
 }))
 const ultraFastButtonUnlocked = computed(() => store.availableSpeeds.includes('turbo'))
 const fastButtonUnlocked = computed(() => store.availableSpeeds.includes('fast'))
@@ -1260,7 +1265,23 @@ const deletePlacedInstruction = (placedInstruction: Tile) => {
     completedTestCases.value = {}
     saveBoardToLocalStorage()
 }
-const moveBird = (bird: Bird, distance = 1): Promise<void> | void => {
+// Wait for the actual translate transition, including reduced-motion overrides.
+// Siblings can travel together, but the next cycle must see every arrival.
+async function land(bird: Bird) {
+    const cell = birdCell(bird)
+    await nextTick()
+    const sprite = boardElement.value?.querySelector('[data-bird="' + bird.id + '"]')
+    const movement =
+        sprite
+            ?.getAnimations()
+            .filter((a) => 'transitionProperty' in a && a.transitionProperty === 'translate') ?? []
+    if (movement.length) await Promise.allSettled(movement.map((a) => a.finished))
+    if (disposed || stopping || !birds.value.includes(bird)) return
+    recordVisit(cell)
+    bird.birdClasses = bird.birdClasses.filter((cls) => cls !== 'jumping')
+}
+
+const moveBird = (bird: Bird, arrivals: Promise<void>[], distance = 1): Promise<void> | void => {
     if (bird.x === null || bird.y === null) return
     const [xDiff, yDiff] = getXYDiff(bird.direction)
     const newX = bird.x + xDiff * distance
@@ -1286,17 +1307,19 @@ const moveBird = (bird: Bird, distance = 1): Promise<void> | void => {
     // Move bird
     bird.x = newX
     bird.y = newY
-    recordVisit(birdCell(bird))
-    bird.birdClasses.length = 0
-    bird.birdClasses.push(toRaw(bird.direction))
+    bird.birdClasses = [bird.direction]
+    if (distance === 2) bird.birdClasses.push('jumping')
+    const arrival = land(bird)
+    arrivals.push(arrival)
 
     // Check for ghost collision
     for (const creep of loadedCreeps.value) {
         if (creep.x === bird.x && creep.y === bird.y) {
-            return dieBird('errors.ghostCaught', bird)
+            return arrival.then(() => dieBird('errors.ghostCaught', bird))
         }
     }
-    if (!destination && !props.wikiMode) void sounds.playSoundGlide(travelMs.value)
+    if (!destination && !props.wikiMode)
+        void sounds.playSoundGlide(distance === 2 ? jumpMs.value : travelMs.value)
 }
 
 const dieBird = async (
@@ -1485,6 +1508,7 @@ const step = async () => {
     if (birds.value.length > maxBirdConcurrency.value) {
         maxBirdConcurrency.value = birds.value.length
     }
+    const arrivals: Promise<void>[] = []
     // New birds join on the next cycle. Removing one cannot skip its sibling.
     for (const bird of [...birds.value]) {
         if (disposed || stopping || !birds.value.includes(bird)) return
@@ -1533,21 +1557,23 @@ const step = async () => {
             // A portal also lights up its exit, which has no execution cycle.
             activate(birdCell(bird))
             await sleep(2 * speed.value)
-            if (!disposed && !stopping) await moveBird(bird)
+            if (!disposed && !stopping) await moveBird(bird, arrivals)
         } else if (shouldMove === 'JUMP') {
             // Validate the landing with the same collision rules as a regular move.
-            await moveBird(bird, 2)
+            await moveBird(bird, arrivals, 2)
         } else if (!birdIsLoaded.value) {
             break
         } else if (birdIsLoaded.value && shouldMove !== 'NOMOVE') {
-            await moveBird(bird)
+            await moveBird(bird, arrivals)
         }
     }
 
     // Sleep after movement so next step waits before executing the new tile
     if (!shouldStopPlaying.value) {
-        await sleep(playing.value ? speed.value : 75)
+        arrivals.push(sleep(playing.value ? speed.value : 75))
     }
+    await Promise.all(arrivals)
+    if (disposed || stopping) return
 
     for (const creep of loadedCreeps.value) {
         if (!birdIsLoaded.value) {
@@ -2589,84 +2615,19 @@ onBeforeUnmount(() => {
     transition: height ease-in-out 0.5s;
 }
 
-.thebird.jumping.right {
-    animation: jump-right 0.8s ease-in-out forwards;
-    z-index: 101;
-}
-
-.thebird.jumping.left {
-    animation: jump-left 0.8s ease-in-out forwards;
-    z-index: 101;
-}
-
-.thebird.jumping.up {
-    animation: jump-up 0.8s ease-in-out forwards;
-    z-index: 101;
-}
-
-.thebird.jumping.down {
-    animation: jump-down 0.8s ease-in-out forwards;
-    z-index: 101;
-}
-
-@keyframes jump-right {
-    0% {
-        transform: translate(0, 0) scale(1);
-    }
-
-    50% {
-        transform: translate(calc(100% + var(--spacing-md)), -50%) scale(1.15);
-    }
-
-    100% {
-        transform: translate(calc(200% + 2 * var(--spacing-md)), 0) scale(1);
-    }
-}
-
-@keyframes jump-left {
-    0% {
-        transform: translate(0, 0) scale(1);
-    }
-
-    50% {
-        transform: translate(calc(-100% - var(--spacing-md)), -50%) scale(1.15);
-    }
-
-    100% {
-        transform: translate(calc(-200% - 2 * var(--spacing-md)), 0) scale(1);
-    }
-}
-
-@keyframes jump-up {
-    0% {
-        transform: translate(0, 0) scale(1);
-    }
-
-    50% {
-        transform: translate(0, calc(-100% - var(--spacing-md))) scale(1.15);
-    }
-
-    100% {
-        transform: translate(0, calc(-200% - 2 * var(--spacing-md))) scale(1);
-    }
-}
-
-@keyframes jump-down {
-    0% {
-        transform: translate(0, 0) scale(1);
-    }
-
-    50% {
-        transform: translate(0, calc(100% + var(--spacing-md))) scale(1.15);
-    }
-
-    100% {
-        transform: translate(0, calc(200% + 2 * var(--spacing-md))) scale(1);
-    }
-}
-
+/* The grid translate owns the full distance. The arc only adds lift. */
 .thebird.jumping {
-    transition: none;
+    transition-duration: var(--jump);
+    animation: vault var(--jump) ease-in-out;
+    z-index: 101;
+}
+.thebird.jumping:is(.up, .down) {
+    --lift: 38%, 0;
+}
+@keyframes vault {
+    50% {
+        transform: translate(var(--lift, 0, -50%)) scale(1.22);
+    }
 }
 .thebird:has(.stack li) .stack {
     max-height: 50px;
