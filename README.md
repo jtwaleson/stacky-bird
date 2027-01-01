@@ -27,7 +27,7 @@ See it in action!
 
 [game.stackybird.com](https://game.stackybird.com/)
 
-Demo video
+Demo video (earlier interface)
 ----
 
 <video src="public/stacky-bird-demo.mp4" controls preload="metadata">
@@ -42,6 +42,26 @@ Usage
 Use Node.js 24.15 or later in the 24.x line with npm 10 or later. See `package.json` for other supported Node.js versions.
 
 Run `npm ci` to install dependencies, then `npm run dev` to try it locally.
+
+Run `npm test` for the puzzle, score and drag checks. Run `npm run build` for type checking and the production bundle.
+
+Playing and debugging
+----
+
+- Choose Play or Continue, or pick a puzzle on the flight map. The first flight needs no blocks.
+- Pick a block and tap multiple cells, or drag a block onto the board. Drag a placed block to move it. Hold Ctrl or Command to copy it. Tap a placed block with the eraser to remove it.
+- Tap an empty cell with no block selected to search by code or description. Use the arrow keys and Enter to choose. Escape clears a placement tool.
+- Use Space to play or pause, `]` to step and `[` to step back. Press B on a highlighted square to toggle a breakpoint. History keeps the last 256 cycles. Choose a row to rewind to the state before that cycle.
+- After a crash, inspect the route and rewind or edit the solution. Stop resets the run and keeps your blocks.
+
+Scores and unlocks
+----
+
+Finishing earns one star. Meeting the placed-block limit earns another. Meeting both the cycle and peak bird limits earns the third. Only player-placed blocks count, including unused ones. Cycles cover all test cases. The map keeps the most stars earned in any one run per level. Open **My birds** on the home screen to choose a color.
+
+Each level starts with an author benchmark in `bestStats`. Optional `targets` specify the instructions required for other routes. The game checks those requirements against the blocks unlocked at launch. A faster route can trade more blocks for fewer cycles. Three stars require a single run to meet all limits of one eligible target.
+
+Records are stored locally per metric, both overall and for the same set of unlocked instructions. Each metric can come from a different run. Targets are design goals, with example solutions in [the level tests](tests/levels.test.mjs). Finding the mathematical optimum for every set of blocks is still open.
 
 Design Principles
 ---
