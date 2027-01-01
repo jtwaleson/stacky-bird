@@ -98,7 +98,7 @@ app.use(Toast, {})
 function applyReplacements(text: string, replacements?: Record<string, string | number>) {
     let result = text
     for (const [key, value] of Object.entries(replacements || {})) {
-        result = result.replace(new RegExp(`{${key}}`), String(value))
+        result = result.replaceAll(`{${key}}`, () => String(value))
     }
     return result
 }

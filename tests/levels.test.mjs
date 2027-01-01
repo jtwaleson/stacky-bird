@@ -1,3 +1,4 @@
+import { blockDemos, chapters } from '../src/blockDemos.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
@@ -231,7 +232,7 @@ const starterRoutes = {
         [7, 5, 'DOWN'],
     ],
 }
-async function checkRoute(level, placements, goal) {
+async function checkRoute(level, placements, goal, demo) {
     assert.equal(placements.length, goal.blocksUsed)
     if (goal.requires)
         assert.deepEqual(new Set(placements.map((p) => p[2])), new Set(goal.requires))
@@ -239,21 +240,25 @@ async function checkRoute(level, placements, goal) {
     for (const example of level.validation ?? [undefined]) {
         const tiles = level.levelTiles.map((tile) => ({
             ...tile,
-            name: tile.description.split('.')[1],
+            name: tile.name ?? tile.description.split('.')[1],
         }))
         for (const [x, y, name] of placements) {
             assert.ok(!tiles.some((t) => t.x === x && t.y === y))
             tiles.push({ x, y, name })
         }
-        const birds = tiles
-            .filter((t) => t.name === 'STRT')
-            .map(({ x, y }) => ({ x, y, direction: 'right', stack: [], birdClasses: [] }))
-        assert.equal(birds.length, goal.maxConcurrency)
+        const starts = tiles.filter((t) => t.name === 'STRT')
+        const newBird = ({ x, y }) => ({ x, y, direction: 'right', stack: [], birdClasses: [] })
+        const birds = starts.map(newBird)
+        if (!demo) assert.equal(birds.length, goal.maxConcurrency)
+        let demonstrated = false
         let finished = false
         const board = {
             speed: 0,
             allTiles: tiles,
             birds,
+            spawnBird() {
+                birds.push(newBird(starts[0]))
+            },
             removeBird(bird) {
                 birds.splice(birds.indexOf(bird), 1)
             },
@@ -270,6 +275,11 @@ async function checkRoute(level, placements, goal) {
             assert.ok(++cycles <= goal.cycles, 'Route exceeded its cycle target')
             for (const bird of [...birds]) {
                 const tile = tiles.find((t) => bird.x === t.x && bird.y === t.y)
+                if (demo && tile?.name === demo) {
+                    demonstrated = true
+                    // These examples intentionally loop, crash, play sound or pick a random exit.
+                    if (['FLP2', 'FLP3', 'FLP4', 'NOTE', 'BLCK', 'YOLO'].includes(demo)) return
+                }
                 const action = tile && (await ops[tile.name].execute(bird, board, tile))
                 if (finished) break
                 if (action === 'NOMOVE') continue
@@ -279,11 +289,45 @@ async function checkRoute(level, placements, goal) {
                 const distance = action === 'JUMP' ? 2 : 1
                 bird.x += dx * distance
                 bird.y += dy * distance
-                assert.ok(bird.x >= 1 && bird.x <= 7 && bird.y >= 1 && bird.y <= 7)
+                assert.ok(
+                    bird.x >= 1 &&
+                        bird.x <= (level.cols ?? 7) &&
+                        bird.y >= 1 &&
+                        bird.y <= (level.rows ?? 7),
+                )
             }
         }
+        if (demo) assert.ok(demonstrated, 'Reached the flag without showing ' + demo)
     }
-    assert.equal(cycles, goal.cycles)
+    if (!demo) assert.equal(cycles, goal.cycles)
+}
+test('Block Book gives every instruction its own example in chapter order', () => {
+    assert.deepEqual(blockDemos.map((d) => d.name).sort(), Object.keys(ops).sort())
+    assert.deepEqual([...new Set(blockDemos.map((d) => d.category))], Object.keys(chapters))
+    assert.deepEqual(
+        blockDemos.slice(0, 2).map((d) => d.name),
+        ['STRT', 'FINI'],
+    )
+})
+for (const { name, scenarios } of blockDemos) {
+    test('Block Book demonstrates ' + name, async () => {
+        assert.ok(scenarios.length)
+        for (const scenario of scenarios) {
+            const { tiles, cols, rows } = scenario
+            assert.ok(tiles.some((t) => t.name === 'STRT'))
+            assert.equal(new Set(tiles.map((t) => [t.x, t.y].join(','))).size, tiles.length)
+            for (const tile of tiles) {
+                assert.ok(ops[tile.name])
+                assert.ok(tile.x >= 1 && tile.x <= cols && tile.y >= 1 && tile.y <= rows)
+            }
+            await checkRoute(
+                { ...scenario, levelTiles: tiles },
+                [],
+                { blocksUsed: 0, cycles: 40 },
+                name,
+            )
+        }
+    })
 }
 for (const [id, level] of Object.entries(levels)) {
     if (starterRoutes[id])

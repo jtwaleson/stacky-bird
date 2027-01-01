@@ -4,7 +4,7 @@ Check that the BlockWiki contains examples for all instruction blocks.
 
 This script:
 1. Extracts all instruction names from src/instructions.ts
-2. Extracts all block demo names from src/components/BlockWiki.vue
+2. Extracts all block demo names from src/blockDemos.ts
 3. Reports any missing blocks in the wiki
 """
 
@@ -30,7 +30,7 @@ def extract_instruction_names(instructions_file: Path) -> set[str]:
 
 
 def extract_wiki_block_names(wiki_file: Path) -> set[str]:
-    """Extract all block demo names from BlockWiki.vue."""
+    """Extract all block demo names from blockDemos.ts."""
     if not wiki_file.exists():
         print(f"Error: {wiki_file} not found", file=sys.stderr)
         sys.exit(1)
@@ -38,7 +38,7 @@ def extract_wiki_block_names(wiki_file: Path) -> set[str]:
     content = wiki_file.read_text(encoding='utf-8')
 
     # Find block demo definitions: name: 'BLOCK_NAME'
-    pattern = r"name:\s*['\"]([A-Z0-9]+)['\"]"
+    pattern = r"name:\s*['\"]([A-Z0-9]+)['\"],\s+category:"
     matches = re.findall(pattern, content)
 
     return set(matches)
@@ -48,18 +48,14 @@ def main():
     """Main function to check wiki completeness."""
     project_root = Path(__file__).parent.parent
     instructions_file = project_root / 'src' / 'instructions.ts'
-    wiki_file = project_root / 'src' / 'components' / 'BlockWiki.vue'
+    wiki_file = project_root / 'src' / 'blockDemos.ts'
 
     # Extract instruction names and wiki block names
     all_instructions = extract_instruction_names(instructions_file)
     wiki_blocks = extract_wiki_block_names(wiki_file)
 
-    # FINI is the finish marker, not a block that needs demonstration
-    # So we exclude it from the check
-    instructions_to_check = all_instructions - {'FINI'}
-
     # Find missing blocks
-    missing_blocks = instructions_to_check - wiki_blocks
+    missing_blocks = all_instructions - wiki_blocks
 
     if missing_blocks:
         print(

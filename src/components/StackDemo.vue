@@ -147,6 +147,9 @@ img {
     display: block;
     margin: 3px auto 0;
 }
+.push-leave-active {
+    display: none;
+}
 .push-enter-active {
     transition:
         transform 0.28s ease-out,

@@ -129,13 +129,13 @@
     "DUP1": "Duplicate the last number on the stack",
     "DUP2": "Copy the last two numbers on the stack again.",
     "EMPT": "Check if the stack is empty",
-    "FINI": "Finishes this round",
+    "FINI": "Land here. All birds must land to finish.",
     "FLP2": "Flip-flop between left and right directions",
     "FLP3": "Flip-flop between left, down, and right directions",
     "FLP4": "Flip-flop between all four directions (up, right, down, left)",
     "GEQ1": "Go right if the number is 1 or greater, if not, go down",
     "INSZ": "Get the amount of items still in the input queue.",
-    "JMP1": "Skip the next square and land on the one after it. Even walls!",
+    "JMP1": "Jump over one square, even if it’s a wall.",
     "LEFT": "Go LEFT",
     "MINU": "Subtract the top item from the stack from the number below",
     "NOTE": "Make a sound",
@@ -143,7 +143,7 @@
     "PLUS": "Add the top two numbers on the stack",
     "PRTI": "Teleport to the blue portal",
     "PRTO": "Teleport to the orange portal",
-    "READ": "Read a number input onto the stack",
+    "READ": "Take the next input number and put it on top of the stack.",
     "REVA": "Reverse all items on the stack",
     "REVN": "Pop N, then reverse the top N items on the stack",
     "REVR": "Revert the direction of the bird",
@@ -155,7 +155,7 @@
     "SRT2": "Sort the top 2 items on the stack",
     "SRTA": "Sort all items on the stack",
     "SRTN": "Pop N, then sort the top N items on the stack",
-    "STRT": "Initial position of the bird, bird starts going to the right.",
+    "STRT": "Your bird starts here and flies right.",
     "SUB1": "Reduce the first number on the stack by one",
     "SUMA": "Sum all the items on the stack",
     "SUMN": "Pop N, then sum the top N items on the stack",
@@ -397,9 +397,15 @@
     "violet": "Violet"
   },
   "wiki": {
+    "advanced": "Advanced",
     "allBlocks": "All Blocks",
     "backToMenu": "Back to Menu",
     "description": "Interactive demonstrations of all instruction blocks.",
-    "title": "Block Wiki"
+    "logic": "Logic",
+    "math": "Math",
+    "navigation": "Navigation",
+    "stack": "Stack",
+    "stackHelp": "How the stack works",
+    "teamwork": "Teamwork"
   }
 }

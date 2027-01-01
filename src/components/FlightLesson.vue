@@ -15,7 +15,7 @@
             </div>
             <h2 id="lesson-title">{{ $t(lesson.title) }}</h2>
             <StackDemo
-                v-if="lesson.demo && open"
+                v-if="lesson.demo"
                 id="lesson-text"
                 :demo="lesson.demo"
                 :intro="lesson.text"

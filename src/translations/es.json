@@ -129,13 +129,13 @@
     "DUP1": "Duplica el último número de la pila",
     "DUP2": "Copia los dos últimos números de la pila de nuevo.",
     "EMPT": "Comprueba si la pila está vacía",
-    "FINI": "Termina esta ronda",
+    "FINI": "Aterriza aquí. Todos los pájaros deben aterrizar para terminar.",
     "FLP2": "Alterna entre las direcciones izquierda y derecha",
     "FLP3": "Alterna entre las direcciones izquierda, abajo y derecha",
     "FLP4": "Alterna entre las cuatro direcciones (arriba, derecha, abajo, izquierda)",
     "GEQ1": "Ve a la derecha si el número es 1 o mayor, si no, ve abajo",
     "INSZ": "Obtén la cantidad de elementos que aún quedan en la cola de entrada.",
-    "JMP1": "Salta una casilla y aterriza en la siguiente. ¡Incluso si hay un muro!",
+    "JMP1": "Salta una casilla, incluso si es un muro.",
     "LEFT": "Ve a la IZQUIERDA",
     "MINU": "Resta el elemento superior de la pila del número inferior",
     "NOTE": "Haz un sonido",
@@ -143,7 +143,7 @@
     "PLUS": "Suma los dos números superiores de la pila",
     "PRTI": "Teletranspórtate al portal azul",
     "PRTO": "Teletranspórtate al portal naranja",
-    "READ": "Lee un número de entrada a la pila",
+    "READ": "Toma el siguiente número de la entrada y ponlo encima de la pila.",
     "REVA": "Invierte todos los elementos de la pila",
     "REVN": "Saca N, luego invierte los N elementos superiores de la pila",
     "REVR": "Invierte la dirección del pájaro",
@@ -155,7 +155,7 @@
     "SRT2": "Ordena los 2 elementos superiores de la pila",
     "SRTA": "Ordena todos los elementos de la pila",
     "SRTN": "Saca N, luego ordena los N elementos superiores de la pila",
-    "STRT": "Posición inicial del pájaro, el pájaro empieza yendo a la derecha.",
+    "STRT": "Tu pájaro sale de aquí hacia la derecha.",
     "SUB1": "Reduce el primer número de la pila en uno",
     "SUMA": "Suma todos los elementos de la pila",
     "SUMN": "Saca N, luego suma los N elementos superiores de la pila",
@@ -397,9 +397,15 @@
     "violet": "Violeta"
   },
   "wiki": {
+    "advanced": "Avanzado",
     "allBlocks": "Todos los Bloques",
     "backToMenu": "Volver al Menú",
     "description": "Demostraciones interactivas de todos los bloques de instrucciones.",
-    "title": "Wiki de Bloques"
+    "logic": "Lógica",
+    "math": "Cálculo",
+    "navigation": "Navegación",
+    "stack": "Pila",
+    "stackHelp": "Cómo funciona la pila",
+    "teamwork": "Trabajo en equipo"
   }
 }

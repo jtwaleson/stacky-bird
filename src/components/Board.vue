@@ -811,6 +811,7 @@ const boardStyle = computed(() => ({
     'grid-template-rows': `repeat(${props.rows}, minmax(0,1fr))`,
     'aspect-ratio': `${props.cols}/${props.rows}`,
     '--ratio': props.cols / props.rows,
+    '--cols': props.cols,
     '--travel': travelMs.value + 'ms',
     '--jump': jumpMs.value + 'ms',
 }))
@@ -2153,6 +2154,8 @@ onBeforeUnmount(() => {
     border: 0;
 }
 .wiki-mode {
+    width: 100%;
+    min-width: 0;
     min-height: 0;
     background: none;
     padding: 0;
@@ -2170,12 +2173,22 @@ onBeforeUnmount(() => {
     max-width: none;
 }
 .wiki-mode .board {
-    --gap: 5px;
-    max-width: calc(300px * var(--ratio));
+    --gap: clamp(3px, 0.6vw, 5px);
+    box-sizing: content-box;
+    width: calc(100% - 24px);
+    max-width: min(calc(350px * var(--ratio)), calc(86px * var(--cols)));
     pointer-events: none;
     border-radius: 16px;
 }
+.wiki-mode .instruments {
+    order: 1;
+    margin-top: 6px;
+}
+.wiki-mode .io-group {
+    justify-content: center;
+}
 .wiki-mode .validation-panel {
+    padding: 5px 0 0;
     background: none;
     box-shadow: none;
 }
@@ -2452,9 +2465,6 @@ onBeforeUnmount(() => {
     width: 100%;
     height: 100%;
     user-select: none;
-}
-
-.creep {
     container-type: inline-size;
 }
 .heading {
