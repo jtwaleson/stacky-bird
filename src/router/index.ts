@@ -26,6 +26,7 @@ const routes = [
 const router = createRouter({
     history: createWebHistory(),
     routes,
+    scrollBehavior: (to) => (to.hash === '#levels-section' ? { el: to.hash } : { top: 0 }),
 })
 
 export default router

@@ -1,251 +1,24 @@
 <template>
-    <!-- Level Finish Pop-up -->
     <vue-final-modal
         v-model="showLevelCompletedModal"
         class="modal-container"
         content-class="modal-content"
+        :click-to-close="false"
+        :esc-to-close="false"
     >
-        <div class="levelfinishpopup">
-            <div class="modal-header">
-                <h2>
-                    <T textKey="board.levelCompleted" />
-                </h2>
-            </div>
-            <div class="modal-body">
-                <!-- Performance Statistics -->
-                <div class="stats-section">
-                    <h3><T textKey="board.performanceStats" /></h3>
-
-                    <div class="stats-list">
-                        <!-- Header Row -->
-                        <div class="stat-header-row">
-                            <div class="stat-label"></div>
-                            <div class="stat-bars">
-                                <div class="bar-wrapper">
-                                    <div class="header-label"><T textKey="board.this" /></div>
-                                </div>
-                                <div class="bar-wrapper">
-                                    <div class="header-label"><T textKey="board.yourBest" /></div>
-                                </div>
-                                <div class="bar-wrapper">
-                                    <div class="header-label"><T textKey="board.ourBest" /></div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Blocks Used -->
-                        <div class="stat-row">
-                            <div class="stat-label">
-                                <T textKey="board.blocksUsed" />
-                            </div>
-                            <div class="stat-bars">
-                                <div class="bar-wrapper">
-                                    <div class="stat-bar-container">
-                                        <div
-                                            class="stat-bar this-bar"
-                                            :style="{
-                                                height: `${getBlocksPercentage(userPlacedTiles.length)}%`,
-                                            }"
-                                        ></div>
-                                    </div>
-                                    <div class="bar-value this-value">
-                                        {{ userPlacedTiles.length }}
-                                    </div>
-                                </div>
-                                <div class="bar-wrapper">
-                                    <div class="stat-bar-container">
-                                        <div
-                                            v-if="savedStats"
-                                            class="stat-bar your-best-bar"
-                                            :style="{
-                                                height: `${getBlocksPercentage(savedStats.blocksUsed)}%`,
-                                            }"
-                                        ></div>
-                                    </div>
-                                    <div class="bar-value your-best-value">
-                                        {{ savedStats ? savedStats.blocksUsed : '?' }}
-                                    </div>
-                                </div>
-                                <div class="bar-wrapper">
-                                    <div class="stat-bar-container">
-                                        <div
-                                            v-if="target"
-                                            class="stat-bar our-best-bar"
-                                            :style="{
-                                                height: `${getBlocksPercentage(target.blocksUsed)}%`,
-                                            }"
-                                        ></div>
-                                    </div>
-                                    <div class="bar-value our-best-value">
-                                        {{ target ? target.blocksUsed : '?' }}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Cycles -->
-                        <div class="stat-row">
-                            <div class="stat-label">
-                                <T textKey="board.cycles" />
-                            </div>
-                            <div class="stat-bars">
-                                <div class="bar-wrapper">
-                                    <div class="stat-bar-container">
-                                        <div
-                                            class="stat-bar this-bar"
-                                            :style="{
-                                                height: `${getCyclesPercentage(cyclesCount)}%`,
-                                            }"
-                                        ></div>
-                                    </div>
-                                    <div class="bar-value this-value">{{ cyclesCount }}</div>
-                                </div>
-                                <div class="bar-wrapper">
-                                    <div class="stat-bar-container">
-                                        <div
-                                            v-if="savedStats"
-                                            class="stat-bar your-best-bar"
-                                            :style="{
-                                                height: `${getCyclesPercentage(savedStats.cycles)}%`,
-                                            }"
-                                        ></div>
-                                    </div>
-                                    <div class="bar-value your-best-value">
-                                        {{ savedStats ? savedStats.cycles : '?' }}
-                                    </div>
-                                </div>
-                                <div class="bar-wrapper">
-                                    <div class="stat-bar-container">
-                                        <div
-                                            v-if="target"
-                                            class="stat-bar our-best-bar"
-                                            :style="{
-                                                height: `${getCyclesPercentage(target.cycles)}%`,
-                                            }"
-                                        ></div>
-                                    </div>
-                                    <div class="bar-value our-best-value">
-                                        {{ target ? target.cycles : '?' }}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Max Concurrency -->
-                        <div class="stat-row">
-                            <div class="stat-label"><T textKey="board.maxConcurrency" /></div>
-                            <div class="stat-bars">
-                                <div class="bar-wrapper">
-                                    <div class="stat-bar-container">
-                                        <div
-                                            class="stat-bar this-bar"
-                                            :style="{
-                                                height: `${getConcurrencyPercentage(maxBirdConcurrency)}%`,
-                                            }"
-                                        ></div>
-                                    </div>
-                                    <div class="bar-value this-value">{{ maxBirdConcurrency }}</div>
-                                </div>
-                                <div class="bar-wrapper">
-                                    <div class="stat-bar-container">
-                                        <div
-                                            v-if="savedStats"
-                                            class="stat-bar your-best-bar"
-                                            :style="{
-                                                height: `${getConcurrencyPercentage(savedStats.maxConcurrency)}%`,
-                                            }"
-                                        ></div>
-                                    </div>
-                                    <div class="bar-value your-best-value">
-                                        {{ savedStats ? savedStats.maxConcurrency : '?' }}
-                                    </div>
-                                </div>
-                                <div class="bar-wrapper">
-                                    <div class="stat-bar-container">
-                                        <div
-                                            v-if="target"
-                                            class="stat-bar our-best-bar"
-                                            :style="{
-                                                height: `${getConcurrencyPercentage(target.maxConcurrency)}%`,
-                                            }"
-                                        ></div>
-                                    </div>
-                                    <div class="bar-value our-best-value">
-                                        {{ target ? target.maxConcurrency : '?' }}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="stats-subtitle">
-                        <T textKey="board.lessIsBetter" />
-                    </div>
-
-                    <div class="stats-hint">
-                        <i class="bi-lightbulb-fill"></i>
-                        <T textKey="board.futureBlocksHint" />
-                    </div>
-                </div>
-
-                <div v-if="unlocksLevels && unlocksLevels.length > 0" class="unlock-section">
-                    <p><T textKey="board.unlockedLevels" />:</p>
-                    <div class="unlocked-items">
-                        <span class="badge" v-for="level in unlocksLevels" :key="level">{{
-                            level
-                        }}</span>
-                    </div>
-                </div>
-                <div
-                    v-if="unlocksInstructions && unlocksInstructions.length > 0"
-                    class="unlock-section"
-                >
-                    <p><T textKey="board.unlockedBlocks" />:</p>
-                    <div class="unlocks-instructions">
-                        <template
-                            v-for="(instructionCode, index) in unlocksInstructions"
-                            :key="index"
-                        >
-                            <Instruction
-                                v-if="
-                                    store.instructions[instructionCode] &&
-                                    store.instructions[instructionCode].symbol &&
-                                    store.instructions[instructionCode].name &&
-                                    store.instructions[instructionCode].description
-                                "
-                                v-bind="store.instructions[instructionCode]"
-                                unlocked
-                                class="unlocked-instruction"
-                            />
-                        </template>
-                    </div>
-                </div>
-                <div v-if="unlocksSpeed" class="unlock-section speed-unlock">
-                    <p><T textKey="board.unlockedSpeed" />:</p>
-                    <div class="speed-unlock-badge">
-                        <i
-                            :class="
-                                unlocksSpeed === 'play'
-                                    ? 'bi-play-fill'
-                                    : unlocksSpeed === 'fast'
-                                      ? 'bi-skip-forward-fill'
-                                      : 'bi-lightning-fill'
-                            "
-                        />
-                        <span>{{
-                            unlocksSpeed === 'play'
-                                ? $t('board.playSpeed')
-                                : unlocksSpeed === 'fast'
-                                  ? $t('board.fastSpeed')
-                                  : $t('board.turboSpeed')
-                        }}</span>
-                    </div>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button class="primary-btn" @click="handleLevelCompletedNavigation">OK</button>
-            </div>
-        </div>
+        <FlightResult
+            v-if="showLevelCompletedModal && name"
+            :id="name"
+            :inventory="runInventory"
+            :run="runStats"
+            :stars="earnedStars"
+            :goals="goals"
+            v-bind="rewards"
+            :next="nextLevel"
+            @retry="retry"
+            @map="openMap"
+            @next="handleLevelCompletedNavigation"
+        />
     </vue-final-modal>
 
     <!-- Block Selection Pop-up -->
@@ -411,11 +184,13 @@
                                 v-for="(testCase, idx) in validation"
                                 :key="idx"
                                 :class="{
-                                    selected: testCase === selectedTestCase,
+                                    selected: toRaw(testCase) === toRaw(selectedTestCase),
                                     completed: idx in completedTestCases,
                                 }"
                             >
-                                {{ idx + 1 }}
+                                <i v-if="idx in completedTestCases" class="bi-check-lg" />{{
+                                    idx + 1
+                                }}
                             </li>
                         </ul>
                     </div>
@@ -528,8 +303,8 @@
                 <div v-if="!wikiMode && name && goals.length" class="targets">
                     <b><i class="bi-bullseye" /> {{ $t('board.ourBest') }}</b>
                     <span v-for="(goal, i) of goals" :key="i"
-                        >{{ goal.blocksUsed }} {{ $t('board.blocksUsed') }} · {{ goal.cycles }}
-                        {{ $t('board.cycles') }}</span
+                        >{{ $t('board.blocksUsed') }} {{ goal.blocksUsed }} ·
+                        {{ $t('board.cycles') }} {{ goal.cycles }}</span
                     >
                 </div>
             </aside>
@@ -586,8 +361,8 @@
                         </template>
                         <template v-if="birdIsLoaded">
                             <div
-                                v-for="(bird, index) in birds"
-                                :key="index"
+                                v-for="bird in birds"
+                                :key="bird.id"
                                 class="field thebird"
                                 :class="bird.birdClasses"
                                 :style="birdStyle(bird)"
@@ -715,14 +490,14 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount, getCurrentInstance, watch, nextTick } from 'vue'
-import { targetsFor, starsFor, type Target } from '../scoring'
+import { improves, targetsFor, starsFor, type Target } from '../scoring'
 import { sleep, oppositeDirection } from '../util'
 import { useStore, type LevelStats } from '../store'
 import { shallowRef, toRaw } from 'vue'
 import { useRouter } from 'vue-router'
 import Instruction from './Instruction.vue'
 import SkyScene from './SkyScene.vue'
-import { useToast } from 'vue-toastification'
+import FlightResult from './FlightResult.vue'
 import cloneDeep from 'lodash/cloneDeep'
 import { VueFinalModal } from 'vue-final-modal'
 import * as sounds from '../sounds'
@@ -731,13 +506,13 @@ defineOptions({
     name: 'GameBoard',
 })
 
-const toast = useToast()
 const router = useRouter()
 const instance = getCurrentInstance()
 
 type Direction = 'up' | 'down' | 'left' | 'right'
 
 interface Bird {
+    id: number
     x: number | null
     y: number | null
     flappingImage: boolean
@@ -871,12 +646,11 @@ const runStats = computed(() => ({
     maxConcurrency: maxBirdConcurrency.value,
 }))
 const earnedStars = computed(() => starsFor(runStats.value, goals.value))
-const target = computed(
-    () =>
-        goals.value
-            .slice()
-            .sort((a, b) => starsFor(runStats.value, [b]) - starsFor(runStats.value, [a]))[0],
-)
+const rewards = ref<{ levels: string[]; blocks: string[]; speed?: string; record: boolean }>({
+    levels: [],
+    blocks: [],
+    record: false,
+})
 
 const breakpoints = ref(new Set<string>())
 const marking = ref(false)
@@ -950,7 +724,8 @@ function togglePoint(x: number, y: number) {
     if (pausedAt.value === key) pausedAt.value = ''
 }
 function selectTest(test: TestCase) {
-    if (stepping.value || birdIsLoaded.value || selectedTestCase.value === test) return
+    if (stepping.value || birdIsLoaded.value || toRaw(selectedTestCase.value) === toRaw(test))
+        return
     reset()
     selectedTestCase.value = test
 }
@@ -965,39 +740,6 @@ const boardStyle = computed(() => ({
 const ultraFastButtonUnlocked = computed(() => store.availableSpeeds.includes('turbo'))
 const fastButtonUnlocked = computed(() => store.availableSpeeds.includes('fast'))
 // Get user's saved stats from localStorage for this level
-const savedStats = computed(() => {
-    if (!props.name) return null
-    return store.levelStats[props.name] || null
-})
-
-// Calculate percentages for bar graphs (lower is better for cycles and blocks)
-const getCyclesPercentage = (value: number) => {
-    const values = [cyclesCount.value, 10] // Start with current and min height
-    if (savedStats.value) values.push(savedStats.value.cycles)
-    if (target.value) values.push(target.value.cycles)
-    const max = Math.max(...values)
-    if (max === 0) return 100 // Avoid division by zero
-    return (value / max) * 100
-}
-
-const getBlocksPercentage = (value: number) => {
-    const values = [userPlacedTiles.value.length, 5] // Start with current and min height
-    if (savedStats.value) values.push(savedStats.value.blocksUsed)
-    if (target.value) values.push(target.value.blocksUsed)
-    const max = Math.max(...values)
-    if (max === 0) return 100 // Avoid division by zero
-    return (value / max) * 100
-}
-
-const getConcurrencyPercentage = (value: number) => {
-    const values = [maxBirdConcurrency.value, 5] // Start with current and min height
-    if (savedStats.value) values.push(savedStats.value.maxConcurrency)
-    if (target.value) values.push(target.value.maxConcurrency)
-    const max = Math.max(...values)
-    if (max === 0) return 100 // Avoid division by zero
-    return (value / max) * 100
-}
-
 const showValidationPanel = computed(() => {
     if (!props.validation || props.validation.length === 0) return false
     if (!props.wikiMode) return true
@@ -1414,28 +1156,23 @@ const selectBlock = (instruction: {
     closeBlockSelectionModal()
 }
 
-const handleLevelCompletedNavigation = () => {
+const nextLevel = computed(
+    () =>
+        store.playableOrder.find((id) => props.unlocksLevels.includes(id)) ??
+        store.playableOrder[0],
+)
+function retry() {
     showLevelCompletedModal.value = false
-    // Reset the board now that user has dismissed the modal
     reset()
-    const availableLevels = store.availableLevels
-    if (availableLevels.length === 1 && availableLevels[0]?.name) {
-        // Navigate directly to the single available level
-        router.push({ path: `/level/${availableLevels[0].name}` })
-    } else {
-        // Navigate to main page and scroll to levels section
-        router.push({ path: '/' }).then(() => {
-            nextTick(() => {
-                // Use setTimeout to ensure DOM is fully rendered
-                setTimeout(() => {
-                    const levelsSection = document.querySelector('#levels-section')
-                    if (levelsSection) {
-                        levelsSection.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                    }
-                }, 100)
-            })
-        })
-    }
+}
+function openMap() {
+    showLevelCompletedModal.value = false
+    router.push({ path: '/', hash: '#levels-section' })
+}
+function handleLevelCompletedNavigation() {
+    if (!nextLevel.value) return openMap()
+    showLevelCompletedModal.value = false
+    router.push('/level/' + nextLevel.value)
 }
 
 const handleEscapeKey = (event: KeyboardEvent) => {
@@ -1482,7 +1219,7 @@ const handleEscapeKey = (event: KeyboardEvent) => {
             closeBlockSelectionModal()
         }
         if (showLevelCompletedModal.value) {
-            handleLevelCompletedNavigation()
+            retry()
         }
         // Clear highlight when pressing Escape
         if (!showBlockSelectionModal.value && !showLevelCompletedModal.value) {
@@ -1537,10 +1274,12 @@ const updateFlappingSpeed = () => {
     }
 }
 
+let nextBirdId = 0
 function spawnBird(start = allTiles.value.find((t) => t.name === 'STRT')) {
     if (!start) throw new Error('Missing start tile')
     const directions = start.outgoingDirections as Direction[] | undefined
     birds.value.push({
+        id: nextBirdId++,
         x: start.x,
         y: start.y,
         direction: directions?.[0] ?? 'right',
@@ -1716,22 +1455,6 @@ const dieBird = async (
     }
 }
 
-const isTestCaseEqual = (a: TestCase | null | undefined, b: TestCase | null | undefined) => {
-    if (!a && !b) return true
-    if (!a || !b) return false
-    // Compare input arrays
-    if (a.input.length !== b.input.length) return false
-    for (let i = 0; i < a.input.length; i++) {
-        if (a.input[i] !== b.input[i]) return false
-    }
-    // Compare finalStack arrays
-    if (a.finalStack.length !== b.finalStack.length) return false
-    for (let i = 0; i < a.finalStack.length; i++) {
-        if (a.finalStack[i] !== b.finalStack[i]) return false
-    }
-    return true
-}
-
 const finish = () => {
     if (disposed || stopping) return
 
@@ -1739,22 +1462,10 @@ const finish = () => {
     let nextTestCase: TestCase | null = null
 
     if (props.validation) {
-        for (const testCaseIndex in props.validation) {
-            if (
-                isTestCaseEqual(props.validation[parseInt(testCaseIndex)], selectedTestCase.value)
-            ) {
-                completedTestCases.value[parseInt(testCaseIndex)] = true
-                if (!props.wikiMode) {
-                    const $tr = instance?.proxy?.$tr
-                    const translatedMessage = $tr
-                        ? $tr('board.testCaseDone', {
-                              testCaseIndex: parseInt(testCaseIndex) + 1,
-                          })
-                        : `Test case ${parseInt(testCaseIndex) + 1} done!`
-                    toast.info(translatedMessage)
-                }
-            }
-        }
+        const index = props.validation.findIndex(
+            (test) => toRaw(test) === toRaw(selectedTestCase.value),
+        )
+        if (index !== -1) completedTestCases.value[index] = true
         for (const testCaseIndex in props.validation) {
             if (!(parseInt(testCaseIndex) in completedTestCases.value)) {
                 allLevelsFinished = false
@@ -1775,8 +1486,24 @@ const finish = () => {
             emit('finishLevel')
             restartWiki(1500)
         } else {
-            // Don't reset in normal mode - keep bird visible until user clicks OK
+            // Freeze unlocks before completion changes the inventory.
             if (props.name) {
+                const previous = store.levelStats[props.name]
+                rewards.value = {
+                    levels: props.unlocksLevels.filter(
+                        (id) =>
+                            !store.levels[id]?.completed &&
+                            !store.availableLevels.some((level) => level.name === id),
+                    ),
+                    blocks: props.unlocksInstructions.filter(
+                        (code) => !(code in store.availableInstructionsMap),
+                    ),
+                    speed:
+                        props.unlocksSpeed && !store.availableSpeeds.includes(props.unlocksSpeed)
+                            ? props.unlocksSpeed
+                            : undefined,
+                    record: !!previous && improves(runStats.value, previous),
+                }
                 store.saveLevelStats(
                     props.name,
                     runStats.value,
@@ -1988,7 +1715,10 @@ const resetButton = async () => {
 }
 
 const reset = (keepStats = false, keepFailure = false) => {
-    if (!keepStats && !keepFailure) clearTrace()
+    if (!keepStats && !keepFailure) {
+        clearTrace()
+        runInventory.value = Object.keys(store.availableInstructionsMap)
+    }
     loadedCreeps.value = cloneDeep(props.creeps)
     for (const tile of userPlacedTiles.value) {
         delete tile.initialWait
@@ -3010,19 +2740,6 @@ onBeforeUnmount(() => {
 }
 
 /* Modal Styling */
-.levelfinishpopup {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    background: #fff;
-    width: 500px;
-    max-width: 90vw;
-    padding: 0;
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-lg);
-    text-align: left;
-}
-
 .modal-header {
     padding: 20px;
     border-bottom: 1px solid #eee;
@@ -3045,257 +2762,6 @@ onBeforeUnmount(() => {
     padding: 20px;
     border-top: 1px solid #eee;
     text-align: right;
-}
-
-.unlock-section {
-    margin-bottom: 20px;
-}
-
-.unlock-section p {
-    font-weight: bold;
-    color: var(--heading-color);
-}
-
-.stats-section {
-    margin-bottom: 25px;
-    padding: 15px;
-    background: var(--background-color);
-    border-radius: 8px;
-    border: 2px solid var(--accent-color);
-}
-
-.stats-section h3 {
-    margin: 0 0 10px 0;
-    color: var(--heading-color);
-    font-size: 18px;
-}
-
-.stats-subtitle {
-    font-size: 11px;
-    color: var(--text-color);
-    opacity: 0.7;
-    margin-top: 10px;
-    margin-bottom: 10px;
-    text-align: center;
-}
-
-.stats-list {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-    margin-bottom: 0;
-}
-
-.stat-header-row {
-    display: flex;
-    align-items: center;
-    gap: 20px;
-    margin-bottom: -5px;
-}
-
-.stat-header-row .stat-bars {
-    height: auto;
-    align-items: center;
-}
-
-.stat-row {
-    display: flex;
-    align-items: center;
-    gap: 20px;
-}
-
-.stat-label {
-    font-weight: 600;
-    color: var(--heading-color);
-    font-size: 14px;
-    min-width: 120px;
-    text-align: left;
-}
-
-.stat-bars {
-    display: flex;
-    gap: 20px;
-    align-items: flex-end;
-    height: 100px;
-    flex: 1;
-}
-
-.bar-wrapper {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    flex: 1;
-}
-
-.stat-bar-container {
-    width: min(60px, 100%);
-    height: 80px;
-    background: var(--tile-bg);
-    border-radius: 6px;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    overflow: hidden;
-    position: relative;
-}
-
-@media (max-width: 520px) {
-    .stat-header-row,
-    .stat-row,
-    .stat-bars {
-        gap: 6px;
-    }
-
-    .stat-label {
-        min-width: 0;
-        flex: 0 0 32%;
-    }
-
-    .bar-wrapper {
-        min-width: 0;
-        overflow-wrap: anywhere;
-    }
-}
-
-.stat-bar {
-    width: 100%;
-    border-radius: 6px 6px 0 0;
-    transition: height 0.8s ease-out;
-    min-height: 2px;
-}
-
-.this-bar {
-    background: linear-gradient(180deg, #4a90e2 0%, #357abd 100%);
-}
-
-.your-best-bar {
-    background: linear-gradient(180deg, #f5a623 0%, #d68910 100%);
-}
-
-.our-best-bar {
-    background: linear-gradient(180deg, #50c878 0%, #3aa05f 100%);
-}
-
-.bar-value {
-    font-weight: 700;
-    font-size: 16px;
-    margin-top: 5px;
-}
-
-.this-value {
-    color: #4a90e2;
-}
-
-.your-best-value {
-    color: #f5a623;
-}
-
-.our-best-value {
-    color: #50c878;
-}
-
-.header-label {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--heading-color);
-    text-align: center;
-    margin-bottom: 10px;
-}
-
-.bar-label {
-    font-size: 12px;
-    color: var(--text-color);
-    margin-top: 5px;
-    white-space: nowrap;
-}
-
-.stats-hint {
-    margin-top: 15px;
-    padding: 12px;
-    background: rgba(255, 193, 7, 0.1);
-    border-left: 3px solid #ffc107;
-    border-radius: 4px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 13px;
-    color: var(--text-color);
-}
-
-.stats-hint i {
-    color: #ffc107;
-    font-size: 16px;
-}
-
-.unlocked-items {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-}
-
-.badge {
-    background: var(--accent-color);
-    color: #fff;
-    padding: 4px 8px;
-    border-radius: 4px;
-    font-weight: bold;
-}
-
-.unlocks-instructions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 15px;
-}
-
-.speed-unlock-badge {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 16px 20px;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    border-radius: 12px;
-    color: white;
-    font-size: 18px;
-    font-weight: bold;
-    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
-    animation: speedUnlockPulse 0.6s ease-out;
-}
-
-.speed-unlock-badge i {
-    font-size: 28px;
-}
-
-@keyframes speedUnlockPulse {
-    0% {
-        transform: scale(0.9);
-        opacity: 0;
-    }
-    50% {
-        transform: scale(1.05);
-    }
-    100% {
-        transform: scale(1);
-        opacity: 1;
-    }
-}
-
-.unlocked-instruction {
-    width: 80px;
-    flex-shrink: 0;
-}
-
-.primary-btn {
-    background: var(--primary-color);
-    color: white;
-    border: none;
-    padding: 10px 20px;
-    border-radius: var(--radius-sm);
-    font-size: 1rem;
-    cursor: pointer;
-}
-
-.primary-btn:hover {
-    background: var(--primary-hover);
 }
 
 /* Block Selection Modal */

@@ -144,11 +144,7 @@ const instance = getCurrentInstance()
 const showDemoVideoModal = ref(false)
 const demoVideoEl = ref<HTMLVideoElement | null>(null)
 
-const nextLevel = computed(
-    () =>
-        store.availableLevels.slice().sort((a, b) => a.name.localeCompare(b.name))[0]?.name ??
-        '0001',
-)
+const nextLevel = computed(() => store.playableOrder[0] ?? '0001')
 const stars = computed(() =>
     store.completedLevels.reduce((sum, l) => sum + (store.records[l.name]?.stars ?? 1), 0),
 )

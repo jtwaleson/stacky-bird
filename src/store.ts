@@ -108,6 +108,13 @@ export const useStore = defineStore('main', {
             }
             return Object.values(result).filter((level) => level !== undefined && level !== null)
         },
+        playableOrder(): string[] {
+            // The Wall stays visible as a puzzle, but Continue should teach jumping first.
+            return this.availableLevels
+                .map((level) => level.name)
+                .filter((id) => id !== '0009' || !!this.availableInstructionsMap.JMP1)
+                .sort()
+        },
         unavailableButReachableInstructions(): Instruction[] {
             const result: Instruction[] = []
             const availableLevels = this.availableLevels
