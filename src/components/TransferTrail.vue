@@ -104,7 +104,7 @@ function combine(
 ) {
     const top = pile?.firstElementChild
     const below = top?.nextElementSibling
-    if (!top || !below || !layer.value) return
+    if (!pile || !top || !below || !layer.value) return
     const first = fly(below, below, left, duration, -1)
     if (!first) return
     const second = fly(top, below, right, duration, 1)
@@ -117,7 +117,8 @@ function combine(
         duration,
     }
     // Keep the remaining stack in place while the two operands are in flight.
-    const hidden = [top, below].map((item) =>
+    const sources = below.nextElementSibling ? [top, below] : [pile]
+    const hidden = sources.map((item) =>
         item.animate({ opacity: [0, 0] }, { duration, fill: 'both' }),
     )
     return Promise.all([first, second]).then(() => {

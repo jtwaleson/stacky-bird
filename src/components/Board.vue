@@ -292,15 +292,13 @@
                     </button>
                 </div>
                 <div v-if="!wikiMode && birds.some((b) => b.stack.length)" class="live-stacks">
-                    <div v-for="(bird, i) of birds" :key="i">
+                    <div v-for="(bird, i) of birds" :key="bird.id">
                         <b>{{ $t('board.stack') }} {{ birds.length > 1 ? i + 1 : '' }}</b>
-                        <transition-group name="stackies">
-                            <span
-                                v-for="(v, j) in bird.stack.slice().reverse()"
-                                :key="bird.stack.length - j + ':' + v"
-                                >{{ v }}</span
-                            >
-                        </transition-group>
+                        <span
+                            v-for="(v, j) in bird.stack.slice().reverse()"
+                            :key="bird.stack.length - j + ':' + v"
+                            >{{ v }}</span
+                        >
                     </div>
                 </div>
                 <div v-if="!wikiMode && name && goals.length" class="targets">
@@ -3058,6 +3056,13 @@ onBeforeUnmount(() => {
     background: #d6e5ff;
     color: #194870;
     font-weight: bold;
+    animation: stack-in 160ms ease-out;
+}
+@keyframes stack-in {
+    from {
+        opacity: 0;
+        transform: scale(0.85);
+    }
 }
 .live-stacks span:first-of-type {
     background: #1954ca;
