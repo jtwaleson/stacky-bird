@@ -8,10 +8,7 @@
             class="instruction"
             :class="classObject"
             :data-code="name"
-            :draggable="draggable"
-            @dragstart="dragstart"
             :title="translatedDescription"
-            @dragend="dragend"
         >
             <img v-if="name === 'STRT'" :src="plumage.src" alt="" draggable="false" />
             <i v-else-if="name === 'FINI'" class="symbol bi-flag-fill" />
@@ -49,7 +46,7 @@
 </template>
 <script setup lang="ts">
 import { usePlumage } from '../plumage'
-import { ref, computed, getCurrentInstance } from 'vue'
+import { computed, getCurrentInstance } from 'vue'
 import { useStore } from '../store'
 
 const { current: plumage } = usePlumage()
@@ -97,45 +94,6 @@ const translatedDescription = computed(() => {
     return $t ? $t(props.description) : props.description
 })
 
-const draggingAway = ref(false)
-
-const dragstart = (e: DragEvent) => {
-    if (!e.dataTransfer || !props.name) return
-    e.dataTransfer.setData('text', props.name)
-
-    // The symbol, border and text use cqw. Without their own query container
-    // an off-board drag image scales those dimensions against the viewport.
-    const source = e.currentTarget as HTMLElement
-    const size = Math.min(source.offsetWidth, 64)
-    const preview = document.createElement('div')
-    Object.assign(preview.style, {
-        position: 'fixed',
-        top: '0',
-        left: '-100px',
-        width: size + 'px',
-        height: size + 'px',
-        containerType: 'inline-size',
-        overflow: 'hidden',
-        pointerEvents: 'none',
-    })
-    const tile = source.cloneNode(true) as HTMLElement
-    tile.classList.remove('userPlaced', 'draggable')
-    preview.append(tile)
-    document.body.append(preview)
-    e.dataTransfer.setDragImage(preview, size / 2, size / 2)
-    requestAnimationFrame(() => preview.remove())
-
-    if (props.userPlaced && !e.ctrlKey) {
-        e.dataTransfer.setData('deleteX', String(props.x ?? ''))
-        e.dataTransfer.setData('deleteY', String(props.y ?? ''))
-        draggingAway.value = true
-    }
-}
-
-const dragend = () => {
-    draggingAway.value = false
-}
-
 const arrows: Record<string, string> = { DOWN: 'down', UPWD: 'up', LEFT: 'left', RGHT: 'right' }
 
 const boardLocationStyle = computed(() => {
@@ -153,7 +111,6 @@ const classObject = computed(() => {
         unlocked: props.unlocked ?? false,
         draggable: props.draggable ?? false,
         userPlaced: props.userPlaced ?? false,
-        'hide-dragging': draggingAway.value,
     }
     result[`field-style-${props.instructionClass}`] = true
     return result
@@ -287,14 +244,15 @@ img {
     top: 40%;
 }
 .draggable {
+    touch-action: pan-x;
     cursor: grab;
 }
 .draggable:hover {
     translate: 0 -2px;
     scale: 1.05;
 }
-.instruction.hide-dragging {
-    opacity: 0.3;
+.userPlaced.draggable {
+    touch-action: none;
 }
 .field-highlighted .instruction {
     outline: 2px solid white;

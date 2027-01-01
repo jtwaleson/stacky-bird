@@ -114,7 +114,26 @@
                 </button>
             </div>
         </header>
-        <main class="game-main" :inert="showLevelCompletedModal">
+        <Teleport to="body">
+            <Instruction
+                v-if="preview && store.availableInstructionsMap[preview.code]"
+                v-bind="store.availableInstructionsMap[preview.code]"
+                class="drag-preview"
+                aria-hidden="true"
+                unlocked
+                :style="{
+                    width: preview.size + 'px',
+                    left: preview.x + 'px',
+                    top: preview.y + 'px',
+                }"
+            />
+        </Teleport>
+        <main
+            class="game-main"
+            :inert="showLevelCompletedModal"
+            v-on="dragListeners"
+            @click.capture="beforeClick"
+        >
             <aside class="tools" v-if="!wikiMode">
                 <template v-if="store.availableInstructions.length">
                     <div class="tool-header">
@@ -141,6 +160,9 @@
                                 v-bind="op"
                                 unlocked
                                 :draggable="!birdIsLoaded && !stepping"
+                                @pointerdown="
+                                    !birdIsLoaded && !stepping && startDrag($event, op.name)
+                                "
                             />
                         </button>
                         <button
@@ -349,12 +371,14 @@
                                 class="field"
                                 :class="{
                                     highlighted:
-                                        highlightedSquareX === col && highlightedSquareY === row,
+                                        !preview &&
+                                        highlightedSquareX === col &&
+                                        highlightedSquareY === row,
+                                    droppable:
+                                        preview?.target?.x === col && preview.target.y === row,
                                 }"
                                 :style="{ 'grid-column': col, 'grid-row': row }"
-                                @drop="drop(col, row, $event)"
-                                @dragover="allowDrop"
-                                @dragleave="removeDrop"
+                                :data-cell="address(col, row)"
                                 @click="handleFieldClick(col, row, $event)"
                                 @mouseenter="handleMouseEnter(col, row)"
                                 @mouseleave="handleMouseLeave"
@@ -412,7 +436,21 @@
                                 "
                                 unlocked
                                 :userPlaced="!birdIsLoaded && levelTile.userPlaced"
-                                :draggable="!birdIsLoaded && levelTile.userPlaced"
+                                :draggable="!birdIsLoaded && !stepping && levelTile.userPlaced"
+                                @pointerdown="
+                                    !birdIsLoaded &&
+                                    !stepping &&
+                                    levelTile.userPlaced &&
+                                    startDrag($event, levelTile.name, {
+                                        x: levelTile.x,
+                                        y: levelTile.y,
+                                    })
+                                "
+                                :class="{
+                                    moving:
+                                        preview?.origin?.x === levelTile.x &&
+                                        preview.origin.y === levelTile.y,
+                                }"
                                 @click="editPlaced(levelTile)"
                                 :highlighted="
                                     highlightedSquareX === levelTile.x &&
@@ -494,6 +532,7 @@
 </template>
 
 <script setup lang="ts">
+import { useTileDrag } from '../useTileDrag'
 import { usePlumage } from '../plumage'
 import { ref, computed, onMounted, onBeforeUnmount, getCurrentInstance, watch, nextTick } from 'vue'
 import { improves, targetsFor, starsFor, type Target } from '../scoring'
@@ -1222,6 +1261,7 @@ const handleEscapeKey = (event: KeyboardEvent) => {
         }
     }
     if (event.key === 'Escape') {
+        cancelDrag()
         marking.value = false
         brush.value = ''
         if (showBlockSelectionModal.value) {
@@ -1333,53 +1373,40 @@ const birdStyle = (entity: Bird | Creep) => {
     }
 }
 
-const drop = (x: number, y: number, event: DragEvent) => {
-    event.preventDefault()
-    if (birdIsLoaded.value) {
-        return
-    }
-    const target = event.target as HTMLElement
-    target.classList.remove('droppable')
-    if (!event.dataTransfer || !isFieldEmpty(x, y) || stepping.value || props.wikiMode) return
-    const instructionCode = event.dataTransfer.getData('text')
-    const instruction = store.availableInstructionsMap[instructionCode]
-    if (!instruction) return
-
-    const deleteX = parseInt(event.dataTransfer.getData('deleteX'))
-    const deleteY = parseInt(event.dataTransfer.getData('deleteY'))
-    if (deleteX && deleteY) {
-        userPlacedTiles.value = userPlacedTiles.value.filter(
-            (item) => !(item.x === deleteX && item.y === deleteY),
-        )
-        sounds.playSoundBlockMove()
-    }
-    if (instruction && instruction.symbol && instruction.name && instruction.description) {
-        userPlacedTiles.value.push({
-            ...instruction,
-            x,
-            y,
-            userPlaced: true,
-            state: null,
-        } as Tile)
-        sounds.playSoundBlockPlace()
-    }
-    completedTestCases.value = {}
-    saveBoardToLocalStorage()
-}
-
-const allowDrop = (event: DragEvent) => {
-    if (birdIsLoaded.value) {
-        return
-    }
-    const target = event.target as HTMLElement
-    target.classList.add('droppable')
-    event.preventDefault()
-}
-
-const removeDrop = (event: DragEvent) => {
-    const target = event.target as HTMLElement
-    target.classList.remove('droppable')
-}
+const {
+    start: startDrag,
+    preview,
+    cancel: cancelDrag,
+    beforeClick,
+    listeners: dragListeners,
+} = useTileDrag(
+    (clientX, clientY) => {
+        const field = document
+            .elementFromPoint(clientX, clientY)
+            ?.closest<HTMLElement>('[data-cell]')
+        if (!field?.dataset.cell || !boardElement.value?.contains(field)) return
+        const [x, y] = field.dataset.cell.split(',').map(Number)
+        if (x && y && isFieldEmpty(x, y)) return { x, y }
+    },
+    (code, { x, y }, origin) => {
+        if (birdIsLoaded.value || stepping.value || props.wikiMode) return
+        const op = store.availableInstructionsMap[code]
+        if (!op) return
+        if (origin) {
+            const tile = userPlacedTiles.value.find((t) => t.x === origin.x && t.y === origin.y)
+            if (!tile) return
+            tile.x = x
+            tile.y = y
+            sounds.playSoundBlockMove()
+        } else {
+            userPlacedTiles.value.push({ ...op, x, y, userPlaced: true, state: null } as Tile)
+            sounds.playSoundBlockPlace()
+        }
+        clearTrace()
+        completedTestCases.value = {}
+        saveBoardToLocalStorage()
+    },
+)
 
 const deletePlacedInstruction = (placedInstruction: Tile) => {
     if (birdIsLoaded.value) {
@@ -1901,6 +1928,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+    cancelDrag()
     disposed = true
     shouldStopPlaying.value = true
     clearTimeout(restartTimer)
@@ -2748,9 +2776,15 @@ onBeforeUnmount(() => {
     transition: transform 0.2s ease-out;
 }
 
-.field.droppable {
-    border: 3px solid var(--accent-blue);
-    opacity: 0.8;
+.drag-preview {
+    position: fixed;
+    z-index: 2000;
+    pointer-events: none;
+    translate: -50% -50%;
+    filter: drop-shadow(0 5px 4px #0f244965);
+}
+.moving {
+    opacity: 0.35;
 }
 
 /* Modal Styling */
