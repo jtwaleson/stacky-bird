@@ -6,6 +6,7 @@ export default {
     description: 'Find your way',
     unlocksLevels: ['0008'],
     unlocksInstructions: [],
+    targets: [{ requires: ['JMP1'], blocksUsed: 3, cycles: 18, maxConcurrency: 1 }],
     bestStats: {
         cycles: 31,
         blocksUsed: 6,

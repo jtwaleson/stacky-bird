@@ -6,6 +6,7 @@ export default {
     description: "In this level we don't have to build anything yet",
     unlocksLevels: ['0002'],
     unlocksInstructions: ['DOWN'],
+    targets: [{ requires: ['JMP1'], blocksUsed: 1, cycles: 4, maxConcurrency: 1 }],
     bestStats: {
         cycles: 5,
         blocksUsed: 0,

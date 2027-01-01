@@ -69,15 +69,15 @@
                                 <div class="bar-wrapper">
                                     <div class="stat-bar-container">
                                         <div
-                                            v-if="props.bestStats"
+                                            v-if="target"
                                             class="stat-bar our-best-bar"
                                             :style="{
-                                                height: `${getBlocksPercentage(props.bestStats.blocksUsed)}%`,
+                                                height: `${getBlocksPercentage(target.blocksUsed)}%`,
                                             }"
                                         ></div>
                                     </div>
                                     <div class="bar-value our-best-value">
-                                        {{ props.bestStats ? props.bestStats.blocksUsed : '?' }}
+                                        {{ target ? target.blocksUsed : '?' }}
                                     </div>
                                 </div>
                             </div>
@@ -117,15 +117,15 @@
                                 <div class="bar-wrapper">
                                     <div class="stat-bar-container">
                                         <div
-                                            v-if="props.bestStats"
+                                            v-if="target"
                                             class="stat-bar our-best-bar"
                                             :style="{
-                                                height: `${getCyclesPercentage(props.bestStats.cycles)}%`,
+                                                height: `${getCyclesPercentage(target.cycles)}%`,
                                             }"
                                         ></div>
                                     </div>
                                     <div class="bar-value our-best-value">
-                                        {{ props.bestStats ? props.bestStats.cycles : '?' }}
+                                        {{ target ? target.cycles : '?' }}
                                     </div>
                                 </div>
                             </div>
@@ -163,15 +163,15 @@
                                 <div class="bar-wrapper">
                                     <div class="stat-bar-container">
                                         <div
-                                            v-if="props.bestStats"
+                                            v-if="target"
                                             class="stat-bar our-best-bar"
                                             :style="{
-                                                height: `${getConcurrencyPercentage(props.bestStats.maxConcurrency)}%`,
+                                                height: `${getConcurrencyPercentage(target.maxConcurrency)}%`,
                                             }"
                                         ></div>
                                     </div>
                                     <div class="bar-value our-best-value">
-                                        {{ props.bestStats ? props.bestStats.maxConcurrency : '?' }}
+                                        {{ target ? target.maxConcurrency : '?' }}
                                     </div>
                                 </div>
                             </div>
@@ -617,6 +617,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount, getCurrentInstance, watch, nextTick } from 'vue'
+import { targetsFor, starsFor, type Target } from '../scoring'
 import { sleep, oppositeDirection } from '../util'
 import { useStore, type LevelStats } from '../store'
 import { toRaw } from 'vue'
@@ -707,6 +708,7 @@ const props = withDefaults(
         active?: boolean
         stats?: LevelStats
         bestStats?: LevelStats
+        targets?: Target[]
     }>(),
     {
         active: true,
@@ -753,7 +755,22 @@ const activeMode = ref<'regular' | 'fast' | 'lightning' | null>(null)
 // Performance tracking
 const cyclesCount = ref(0)
 const maxBirdConcurrency = ref(0)
-const previousBestStats = ref<(typeof store.levelStats)[string] | null>(null)
+const runInventory = ref<string[]>([])
+const goals = computed(() =>
+    props.bestStats ? targetsFor(props.bestStats, props.targets ?? [], runInventory.value) : [],
+)
+const runStats = computed(() => ({
+    cycles: cyclesCount.value,
+    blocksUsed: userPlacedTiles.value.length,
+    maxConcurrency: maxBirdConcurrency.value,
+}))
+const earnedStars = computed(() => starsFor(runStats.value, goals.value))
+const target = computed(
+    () =>
+        goals.value
+            .slice()
+            .sort((a, b) => starsFor(runStats.value, [b]) - starsFor(runStats.value, [a]))[0],
+)
 
 const showTapHint = computed(() => {
     return (
@@ -821,19 +838,6 @@ const speedUnlockLevel = computed(() => {
     return levels
 })
 
-// Get best stats - uses previousBestStats which is captured before saving new stats
-// Falls back to level's predefined bestStats if available
-const bestStats = computed(() => {
-    if (previousBestStats.value) {
-        return previousBestStats.value
-    }
-    // Use level's predefined best stats if available
-    if (props.bestStats) {
-        return props.bestStats
-    }
-    return null
-})
-
 // Get user's saved stats from localStorage for this level
 const savedStats = computed(() => {
     if (!props.name) return null
@@ -844,7 +848,7 @@ const savedStats = computed(() => {
 const getCyclesPercentage = (value: number) => {
     const values = [cyclesCount.value, 10] // Start with current and min height
     if (savedStats.value) values.push(savedStats.value.cycles)
-    if (props.bestStats) values.push(props.bestStats.cycles)
+    if (target.value) values.push(target.value.cycles)
     const max = Math.max(...values)
     if (max === 0) return 100 // Avoid division by zero
     return (value / max) * 100
@@ -853,7 +857,7 @@ const getCyclesPercentage = (value: number) => {
 const getBlocksPercentage = (value: number) => {
     const values = [userPlacedTiles.value.length, 5] // Start with current and min height
     if (savedStats.value) values.push(savedStats.value.blocksUsed)
-    if (props.bestStats) values.push(props.bestStats.blocksUsed)
+    if (target.value) values.push(target.value.blocksUsed)
     const max = Math.max(...values)
     if (max === 0) return 100 // Avoid division by zero
     return (value / max) * 100
@@ -862,7 +866,7 @@ const getBlocksPercentage = (value: number) => {
 const getConcurrencyPercentage = (value: number) => {
     const values = [maxBirdConcurrency.value, 5] // Start with current and min height
     if (savedStats.value) values.push(savedStats.value.maxConcurrency)
-    if (props.bestStats) values.push(props.bestStats.maxConcurrency)
+    if (target.value) values.push(target.value.maxConcurrency)
     const max = Math.max(...values)
     if (max === 0) return 100 // Avoid division by zero
     return (value / max) * 100
@@ -1632,39 +1636,13 @@ const finish = () => {
         } else {
             // Don't reset in normal mode - keep bird visible until user clicks OK
             if (props.name) {
-                // Capture previous best stats before saving new ones (for comparison in modal)
-                // Merge saved stats and predefined stats, picking the best (lowest) value for each metric
-                const savedStats = store.levelStats[props.name]
-                const predefinedStats = props.bestStats
-
-                if (savedStats && predefinedStats) {
-                    // Both exist - pick the best of each metric
-                    previousBestStats.value = {
-                        cycles: Math.min(savedStats.cycles, predefinedStats.cycles),
-                        blocksUsed: Math.min(savedStats.blocksUsed, predefinedStats.blocksUsed),
-                        maxConcurrency: Math.min(
-                            savedStats.maxConcurrency,
-                            predefinedStats.maxConcurrency,
-                        ),
-                    }
-                } else {
-                    // Use whichever exists
-                    previousBestStats.value = savedStats || predefinedStats || null
-                }
-
-                store.completeLevel({
-                    levelName: props.name,
-                    isCompleted: true,
-                })
-                // Save level stats
-                store.saveLevelStats({
-                    levelName: props.name,
-                    stats: {
-                        cycles: cyclesCount.value,
-                        blocksUsed: userPlacedTiles.value.length,
-                        maxConcurrency: maxBirdConcurrency.value,
-                    },
-                })
+                store.saveLevelStats(
+                    props.name,
+                    runStats.value,
+                    runInventory.value,
+                    earnedStars.value,
+                )
+                store.completeLevel({ levelName: props.name, isCompleted: true })
             }
             // Stop bird flapping when level is complete
             if (flappingInterval.value) {
@@ -1765,6 +1743,7 @@ const step = async () => {
     }
     stepFunctionMutex.value = true
     if (birds.value.length === 0) {
+        runInventory.value = Object.keys(store.availableInstructionsMap)
         input.value = []
         originalInput.value = []
         if (selectedTestCase.value) {
@@ -1916,7 +1895,6 @@ const reset = (keepStats = false) => {
     if (!keepStats) {
         cyclesCount.value = 0
         maxBirdConcurrency.value = 0
-        previousBestStats.value = null
     }
     if (flappingInterval.value) {
         clearInterval(flappingInterval.value)

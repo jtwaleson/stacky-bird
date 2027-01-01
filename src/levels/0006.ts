@@ -7,6 +7,7 @@ export default {
     unlocksLevels: ['0007'],
     unlocksInstructions: [],
     unlocksSpeed: 'play' as const,
+    targets: [{ requires: ['JMP1'], blocksUsed: 3, cycles: 11, maxConcurrency: 1 }],
     bestStats: {
         cycles: 13,
         blocksUsed: 11,

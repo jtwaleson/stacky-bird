@@ -1,3 +1,5 @@
+import { inventoryKey, personalBests, type LevelStats, type Target } from './scoring'
+export type { LevelStats } from './scoring'
 import { defineStore } from 'pinia'
 import { toRaw } from 'vue'
 
@@ -17,10 +19,19 @@ interface Instruction {
 
 export type Speed = 'play' | 'fast' | 'turbo'
 
-export interface LevelStats {
-    cycles: number
-    blocksUsed: number
-    maxConcurrency: number
+interface RecordBook {
+    stars: number
+    byInventory: Record<string, LevelStats>
+}
+
+function readRecords<T>(key: string): Record<string, T> {
+    try {
+        const records = JSON.parse(localStorage.getItem(key) || '{}')
+        if (records && typeof records === 'object' && !Array.isArray(records)) return records
+    } catch {
+        /* Start fresh if the stored JSON was damaged. */
+    }
+    return {}
 }
 
 export interface Level {
@@ -34,6 +45,7 @@ export interface Level {
     unlocksSpeed?: Speed
     stats?: LevelStats
     bestStats?: LevelStats
+    targets?: Target[]
     [key: string]: unknown
 }
 
@@ -42,7 +54,8 @@ export const useStore = defineStore('main', {
         instructions: {} as Record<string, Instruction>,
         levels: {} as Record<string, Level>,
         locale: languageCode,
-        levelStats: {} as Record<string, LevelStats>,
+        levelStats: readRecords<LevelStats>('levelStats'),
+        records: readRecords<RecordBook>('flightRecords'),
     }),
     getters: {
         languages() {
@@ -164,17 +177,6 @@ export const useStore = defineStore('main', {
                 localStorage.removeItem('completedLevels')
             }
 
-            // Load level stats
-            try {
-                const stored = localStorage.getItem('levelStats')
-                if (stored) {
-                    this.levelStats = JSON.parse(stored)
-                }
-            } catch (e) {
-                console.warn('Failed to parse levelStats from localStorage, clearing it', e)
-                localStorage.removeItem('levelStats')
-            }
-
             this.levels[level.name] = {
                 ...level,
                 completed: completedLevels.indexOf(level.name) > -1,
@@ -197,50 +199,22 @@ export const useStore = defineStore('main', {
             }
             localStorage.setItem('completedLevels', JSON.stringify(completedLevels))
         },
-        saveLevelStats({ levelName, stats }: { levelName: string; stats: LevelStats }) {
-            if (!(levelName in this.levels)) {
-                throw new Error(`level ${levelName} not found, can not save stats`)
-            }
-
+        saveLevelStats(levelName: string, stats: LevelStats, inventory: string[], stars: number) {
             const level = this.levels[levelName]
-
-            // Determine the current best: either saved stats, predefined stats, or both
-            const savedStats = this.levelStats[levelName]
-            const predefinedStats = level?.bestStats
-
-            // Start with existing stats or create new ones
-            const bestStats: LevelStats = savedStats
-                ? { ...savedStats }
-                : predefinedStats
-                  ? { ...predefinedStats }
-                  : { ...stats }
-
-            // Track each aspect independently - keep the best (lowest) value for each
-            let hasImprovement = false
-
-            if (stats.cycles < bestStats.cycles) {
-                bestStats.cycles = stats.cycles
-                hasImprovement = true
+            if (!level) throw new Error('Unknown level ' + levelName)
+            const best = personalBests(stats, this.levelStats[levelName])
+            this.levelStats[levelName] = best
+            level.stats = best
+            const book = this.records[levelName] ?? {
+                stars: 0,
+                byInventory: {} as Record<string, LevelStats>,
             }
-
-            if (stats.blocksUsed < bestStats.blocksUsed) {
-                bestStats.blocksUsed = stats.blocksUsed
-                hasImprovement = true
-            }
-
-            if (stats.maxConcurrency < bestStats.maxConcurrency) {
-                bestStats.maxConcurrency = stats.maxConcurrency
-                hasImprovement = true
-            }
-
-            // Save if any aspect improved
-            if (hasImprovement) {
-                this.levelStats[levelName] = bestStats
-                if (level) {
-                    level.stats = bestStats
-                }
-                localStorage.setItem('levelStats', JSON.stringify(this.levelStats))
-            }
+            const key = inventoryKey(inventory)
+            book.byInventory[key] = personalBests(stats, book.byInventory[key])
+            book.stars = Math.max(book.stars, stars)
+            this.records[levelName] = book
+            localStorage.setItem('levelStats', JSON.stringify(this.levelStats))
+            localStorage.setItem('flightRecords', JSON.stringify(this.records))
         },
     },
 })
