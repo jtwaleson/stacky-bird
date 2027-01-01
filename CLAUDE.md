@@ -143,7 +143,7 @@ These run automatically in pre-commit hooks.
 
 ## Tech Stack Notes
 
-- **Node version**: ^20.19.0 || >=22.12.0 (enforced in package.json)
+- **Node version**: Use Node.js 24.15+ within 24.x and npm 10+. See `package.json` for all supported Node.js versions.
 - **Build tool**: Vite 7 with Vue plugin
 - **Audio**: Tone.js (lazy-loaded on first sound)
 - **Icons**: Bootstrap Icons (unicode and class-based)

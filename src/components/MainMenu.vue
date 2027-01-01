@@ -40,7 +40,7 @@
 
         <vue-final-modal
             v-model="showDemoVideoModal"
-            classes="modal-container demo-modal-container"
+            class="modal-container demo-modal-container"
             content-class="modal-content demo-modal-content"
         >
             <div class="demo-modal">
@@ -155,6 +155,7 @@
 </template>
 <script setup lang="ts">
 import { computed, getCurrentInstance, nextTick, ref, watch } from 'vue'
+import { VueFinalModal } from 'vue-final-modal'
 import { useStore } from '../store'
 import InstructionList from './InstructionList.vue'
 import LevelList from './LevelList.vue'

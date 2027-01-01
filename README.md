@@ -39,9 +39,9 @@ Direct link: [`public/stacky-bird-demo.mp4`](public/stacky-bird-demo.mp4)
 Usage
 ----
 
-Install npm
+Use Node.js 24.15 or later in the 24.x line with npm 10 or later. See `package.json` for other supported Node.js versions.
 
-`npm run dev` to try it locally.
+Run `npm ci` to install dependencies, then `npm run dev` to try it locally.
 
 Design Principles
 ---

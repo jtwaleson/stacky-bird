@@ -6,7 +6,8 @@ import { useStore } from './store'
 import instructions from './instructions'
 import './assets/theme.css'
 import 'bootstrap-icons/font/bootstrap-icons.css'
-import VueFinalModal from 'vue-final-modal'
+import { createVfm } from 'vue-final-modal'
+import 'vue-final-modal/style.css'
 import Toast from 'vue-toastification'
 import 'vue-toastification/dist/index.css'
 import type { Level } from './store'
@@ -19,7 +20,7 @@ const app = createApp(App)
 app.use(pinia)
 app.use(router)
 
-app.use(VueFinalModal())
+app.use(createVfm())
 
 const storeInstance = useStore()
 

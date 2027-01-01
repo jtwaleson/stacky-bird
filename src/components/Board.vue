@@ -2,7 +2,7 @@
     <!-- Level Finish Pop-up -->
     <vue-final-modal
         v-model="showLevelCompletedModal"
-        classes="modal-container"
+        class="modal-container"
         content-class="modal-content"
     >
         <div class="levelfinishpopup">
@@ -251,7 +251,7 @@
     <!-- Block Selection Pop-up -->
     <vue-final-modal
         v-model="showBlockSelectionModal"
-        classes="modal-container"
+        class="modal-container"
         content-class="modal-content"
     >
         <div class="block-selection-popup" @keydown="handleModalKeyboard">
@@ -627,6 +627,7 @@ import { useToast } from 'vue-toastification'
 import flappy1 from '@/assets/flappy1.png'
 import flappy2 from '@/assets/flappy2.png'
 import cloneDeep from 'lodash/cloneDeep'
+import { VueFinalModal } from 'vue-final-modal'
 import * as sounds from '../sounds'
 
 defineOptions({
