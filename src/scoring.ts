@@ -44,15 +44,26 @@ export function personalBests(run: LevelStats, previous?: LevelStats): LevelStat
     }
 }
 
+function starsAgainst(run: LevelStats, goal: LevelStats) {
+    const compact = run.blocksUsed <= goal.blocksUsed
+    const quick = run.cycles <= goal.cycles && run.maxConcurrency <= goal.maxConcurrency
+    return 1 + Number(compact) + Number(quick)
+}
+
 export function starsFor(run: LevelStats, goals: LevelStats[]) {
-    return Math.max(
-        1,
-        ...goals.map((goal) => {
-            const compact = run.blocksUsed <= goal.blocksUsed
-            const quick = run.cycles <= goal.cycles && run.maxConcurrency <= goal.maxConcurrency
-            return 1 + Number(compact) + Number(quick)
-        }),
-    )
+    return Math.max(1, ...goals.map((goal) => starsAgainst(run, goal)))
+}
+
+// Coach against a single route that earned the displayed stars. Prefer one
+// with fewer outstanding changes when two routes award the same score.
+export function retryGoal(run: LevelStats, goals: LevelStats[]) {
+    const stars = starsFor(run, goals)
+    if (stars === 3) return
+    const metrics = ['blocksUsed', 'cycles', 'maxConcurrency'] as const
+    const candidates = goals.filter((goal) => starsAgainst(run, goal) === stars)
+    const misses = (goal: LevelStats) => metrics.filter((key) => run[key] > goal[key])
+    const target = candidates.sort((a, b) => misses(a).length - misses(b).length)[0]
+    if (target) return { target, metrics: misses(target) }
 }
 
 export function inventoryKey(codes: string[]) {

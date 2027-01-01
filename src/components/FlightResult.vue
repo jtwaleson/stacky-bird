@@ -59,6 +59,15 @@
                     >
                     <b>{{ prize === current ? $t('menu.equipped') : $t('menu.equip') }}</b>
                 </button>
+                <div v-if="challenge" class="challenge">
+                    <b><i class="bi-star-fill" /> {{ $t(suggestion) }}</b>
+                    <div>
+                        <span v-for="metric of challenge.metrics" :key="metric">
+                            {{ $t(labels[metric]) }} {{ run[metric] }} →
+                            {{ challenge.target[metric] }}
+                        </span>
+                    </div>
+                </div>
             </div>
             <details>
                 <summary>
@@ -116,7 +125,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useStore } from '../store'
-import { inventoryKey, type LevelStats } from '../scoring'
+import { inventoryKey, retryGoal, type LevelStats } from '../scoring'
 import { birds, usePlumage } from '../plumage'
 import Instruction from './Instruction.vue'
 const props = defineProps<{
@@ -138,6 +147,16 @@ const { current, equip } = usePlumage()
 const prize = computed(() =>
     birds.find((b) => b.cost > props.beforeStars && b.cost <= store.totalStars),
 )
+const challenge = computed(() => retryGoal(props.run, props.goals))
+const suggestion = computed(() => {
+    const missing = challenge.value?.metrics
+    if (missing?.length === 1) {
+        if (missing[0] === 'cycles') return 'board.retryShorter'
+        if (missing[0] === 'blocksUsed') return 'board.retryFewer'
+        return 'board.retryBirds'
+    }
+    return 'board.retryTargets'
+})
 const best = computed(() => store.levelStats[props.id] ?? props.run)
 const sameKit = computed(
     () => store.records[props.id]?.byInventory[inventoryKey(props.inventory)] ?? props.run,
@@ -239,6 +258,24 @@ const labels = {
 h2 {
     font: 600 clamp(1.7rem, 6vw, 2.25rem) var(--display);
     margin: 14px 0;
+}
+.challenge {
+    margin-top: 8px;
+    color: #694309;
+    background: #fff3cc;
+    padding: 8px;
+    border-radius: 16px;
+    line-height: 1.35;
+    font-size: 0.96rem;
+}
+.challenge i {
+    color: #d18400;
+}
+.challenge span {
+    display: inline-block;
+    font-weight: 750;
+    margin: 3px 6px 0;
+    font-size: 0.88rem;
 }
 .play-unlock {
     background: #fff1df;
