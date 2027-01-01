@@ -208,14 +208,14 @@
       "hint": "Navigeer door het doolhof om de uitgang te vinden."
     },
     "0009": {
-      "description": "Dit level lijkt misschien onmogelijk. Probeer eerst een ander level om een nieuw blok te krijgen waarmee je over muren kunt springen.",
+      "description": "Spring over de muur en vlieg naar de vlag.",
       "displayName": "De Muur",
-      "hint": "Je hebt misschien een speciaal blok nodig voor deze..."
+      "hint": "Zet JMP1 tussen STRT en de muur."
     },
     "0010": {
-      "description": "In dit level introduceren we willekeurigheid. Je moet er van ontsnappen.",
+      "description": "Zoek een route die altijd werkt.",
       "displayName": "Je leeft maar een keer",
-      "hint": "Willekeurigheid kan lastig zijn, blijf proberen!"
+      "hint": "Spring over YOLO. Kun je de pijl die je terugstuurt ook overslaan?"
     },
     "0011": {
       "description": "Zet de schakelaar om en vlieg door de deur.",
@@ -233,9 +233,9 @@
       "hint": "Stuur de bovenste vogel omlaag en de onderste omhoog. Ze hoeven niet tegelijk aan te komen."
     },
     "0101": {
-      "description": "Nog een AldousBroder Doolhof",
+      "description": "Neem een kortere route met JMP1.",
       "displayName": "Doolhof 101",
-      "hint": "Vind je weg door het doolhof."
+      "hint": "Zoek in het midden een plek om omlaag te springen."
     },
     "1001": {
       "description": "Vermijd de monsters",

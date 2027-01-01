@@ -3,9 +3,10 @@ import instructions from '../instructions'
 export default {
     displayName: 'You Only Live Once',
     hint: 'true',
-    description: 'In this level we introduce randomness, you have to escape it!',
+    description: 'Find a route that works every time.',
     unlocksLevels: ['0101'],
-    unlocksInstructions: ['JMP1'],
+    unlocksInstructions: [],
+    targets: [{ requires: ['JMP1'], blocksUsed: 2, cycles: 5, maxConcurrency: 1 }],
     bestStats: {
         cycles: 9,
         blocksUsed: 3,

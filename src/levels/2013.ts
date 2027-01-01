@@ -6,7 +6,7 @@ export default {
     description:
         'Read all the numbers in the input, and just return the total amount of numbers read.',
     unlocksLevels: ['2014'],
-    unlocksInstructions: ['GEQ1'],
+    unlocksInstructions: [],
     bestStats: {
         cycles: 117,
         blocksUsed: 3,

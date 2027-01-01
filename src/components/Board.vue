@@ -1077,11 +1077,7 @@ const selectBlock = (instruction: {
     closeBlockSelectionModal()
 }
 
-const nextLevel = computed(
-    () =>
-        store.playableOrder.find((id) => props.unlocksLevels.includes(id)) ??
-        store.playableOrder[0],
-)
+const nextLevel = computed(() => store.playableOrder[0])
 function retry() {
     showLevelCompletedModal.value = false
     reset()

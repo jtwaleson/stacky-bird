@@ -10,7 +10,7 @@ registerHooks({
     resolve(specifier, context, next) {
         if (!context.parentURL?.endsWith('.ts')) return next(specifier, context)
         if (specifier === 'lodash/isEqual') return next('lodash/isEqual.js', context)
-        if (/^\.{1,2}\/(instructions|sounds|util|scoring)$/.test(specifier))
+        if (/^\.{1,2}\/(instructions|sounds|util|scoring|progression)$/.test(specifier))
             return next(specifier + '.ts', context)
         return next(specifier, context)
     },
@@ -105,6 +105,12 @@ test('Rotation and validation agree about the top of the stack', async () => {
 // Reference programs for deterministic puzzles. Each row is
 // [column, row, instruction]. Run the real operations on every test input.
 const alternatives = {
+    '0010': [
+        [
+            [3, 4, 'JMP1'],
+            [5, 4, 'JMP1'],
+        ],
+    ],
     '0001': [[[4, 3, 'JMP1']]],
     '0002': [
         [
@@ -175,6 +181,16 @@ const viaCenter = [
     [4, 7, 'RGHT'],
 ]
 const starterRoutes = {
+    '0101': [
+        [3, 1, 'DOWN'],
+        [3, 3, 'JMP1'],
+        [3, 5, 'RGHT'],
+        [5, 5, 'DOWN'],
+    ],
+    '0009': [
+        [2, 1, 'JMP1'],
+        [7, 1, 'DOWN'],
+    ],
     '0001': [],
     '0002': [[7, 3, 'DOWN']],
     '0003': [
@@ -347,7 +363,7 @@ for (const [id, level] of Object.entries(levels)) {
     }
 }
 
-test('Progress and records survive reload, earlier stars are kept, and Continue teaches jumping before The Wall', async () => {
+test('Progress and records survive reload, earlier stars are kept, and the first jump is The Wall', async () => {
     const { useStore } = await import('../src/store.ts')
     function load() {
         setActivePinia(createPinia())
@@ -377,10 +393,14 @@ test('Progress and records survive reload, earlier stars are kept, and Continue 
         second.completeLevel({ levelName: id, isCompleted: true })
     }
     assert.deepEqual(second.availableSpeeds, ['play'])
+    assert.ok(second.availableInstructionsMap.JMP1)
+    assert.ok(!second.playableOrder.includes('0010'))
+    assert.equal(second.playableOrder[0], '0009')
+    second.completeLevel({ levelName: '0009', isCompleted: true })
     assert.equal(second.playableOrder[0], '0010')
     second.completeLevel({ levelName: '0010', isCompleted: true })
-    assert.equal(second.playableOrder[0], '0009')
-    for (const id of ['0011', '0009', '2001', '2002', '2003']) {
+    assert.equal(second.playableOrder[0], '0101')
+    for (const id of ['0011', '2001', '2002', '2003']) {
         second.completeLevel({ levelName: id, isCompleted: true })
         assert.ok(!second.playableOrder.includes('0012'))
         assert.ok(!second.playableOrder.includes('0013'))
@@ -391,4 +411,24 @@ test('Progress and records survive reload, earlier stars are kept, and Continue 
     assert.ok(!second.playableOrder.includes('0012'))
     second.completeLevel({ levelName: '0013', isCompleted: true })
     assert.ok(second.playableOrder.includes('0012'))
+})
+
+test('Continue visits every puzzle in map order with the required blocks', async () => {
+    const { flightOrder } = await import('../src/progression.ts')
+    const { useStore } = await import('../src/store.ts')
+    saved.clear()
+    setActivePinia(createPinia())
+    const store = useStore()
+    for (const [name, op] of Object.entries(ops)) store.registerInstruction({ ...op, name })
+    for (const [name, level] of Object.entries(levels)) store.registerLevel({ ...level, name })
+    assert.deepEqual([...flightOrder].sort(), Object.keys(levels).sort())
+    for (const id of flightOrder) {
+        assert.equal(store.playableOrder[0], id)
+        for (const [, , code] of starterRoutes[id] ?? [])
+            assert.ok(store.availableInstructionsMap[code], id + ' requires ' + code)
+        for (const code of levels[id].unlocksInstructions)
+            assert.ok(!store.availableInstructionsMap[code], id + ' gives a duplicate ' + code)
+        store.completeLevel({ levelName: id, isCompleted: true })
+    }
+    assert.deepEqual(store.playableOrder, [])
 })

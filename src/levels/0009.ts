@@ -3,8 +3,8 @@ import instructions from '../instructions'
 export default {
     displayName: 'The Wall',
     hint: 'true',
-    description: 'This might seem impossible, maybe you have to finish another level first',
-    unlocksLevels: ['2001', '1001'],
+    description: 'Jump over the wall and turn toward the flag.',
+    unlocksLevels: ['0010', '1001', '2001'],
     unlocksInstructions: [],
     unlocksSpeed: 'fast' as const,
     bestStats: {

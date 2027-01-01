@@ -140,37 +140,13 @@
     </section>
 </template>
 <script setup lang="ts">
+import { chapters } from '../progression'
 import { ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useStore } from '../store'
 const props = defineProps<{ next: string }>()
 const store = useStore()
 const router = useRouter()
-const chapters = [
-    {
-        title: 'menu.meadow',
-        levels: ['0001', '0002', '0003', '0004', '0005', '0006'],
-        tint: '0deg',
-    },
-    { title: 'menu.mazes', levels: ['0007', '0008', '0009', '0010', '0101'], tint: '34deg' },
-    { title: 'menu.relay', levels: ['0011', '0013', '0012'], tint: '-34deg' },
-    { title: 'menu.ghosts', levels: ['1001', '1002', '1003', '1004'], tint: '160deg' },
-    {
-        title: 'menu.numbers',
-        levels: ['2001', '2002', '2003', '2004', '2005', '2006'],
-        tint: '78deg',
-    },
-    {
-        title: 'menu.logic',
-        levels: ['2007', '2008', '2009', '2010', '2011', '2012'],
-        tint: '-53deg',
-    },
-    {
-        title: 'menu.summit',
-        levels: ['2013', '2014', '2015', '2016', '2017', '2018'],
-        tint: '104deg',
-    },
-]
 const trees = [
     [22, 182, 1.3],
     [53, 190, 0.85],
@@ -202,7 +178,7 @@ const pins = computed(() =>
             done,
             open,
             x: 540 + gap * (i - (levels.length - 1) / 2),
-            y: page.value === 1 ? [125, 118, 55, 168, 91][i]! : [141, 82, 136, 79, 140, 83][i]!,
+            y: [141, 82, 136, 79, 140, 83][i]!,
         }
     }),
 )

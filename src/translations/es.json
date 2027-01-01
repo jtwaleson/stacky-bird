@@ -208,14 +208,14 @@
       "hint": "Navega por el laberinto para encontrar la salida."
     },
     "0009": {
-      "description": "Esto puede parecer imposible, tal vez tengas que terminar otro nivel primero",
+      "description": "Salta el muro y gira hacia la bandera.",
       "displayName": "El Muro",
-      "hint": "Puede que necesites un bloque especial para este..."
+      "hint": "Coloca JMP1 entre STRT y el muro."
     },
     "0010": {
-      "description": "En este nivel introducimos aleatoriedad, ¡tienes que escapar de ella!",
+      "description": "Busca una ruta que funcione siempre.",
       "displayName": "Solo se vive una vez",
-      "hint": "La aleatoriedad puede ser difícil, ¡sigue intentándolo!"
+      "hint": "Salta por encima de YOLO. ¿Puedes saltar también la flecha que te manda de vuelta?"
     },
     "0011": {
       "description": "Activa el interruptor y cruza la puerta.",
@@ -233,9 +233,9 @@
       "hint": "Gira el pájaro de arriba hacia abajo y el de abajo hacia arriba. Pueden llegar en turnos distintos."
     },
     "0101": {
-      "description": "Solo otro Laberinto AldousBroder",
+      "description": "Usa los saltos para tomar un atajo.",
       "displayName": "Laberinto 101",
-      "hint": "Encuentra tu camino por el laberinto."
+      "hint": "Busca un sitio en el centro para saltar hacia abajo."
     },
     "1001": {
       "description": "Evita los monstruos",

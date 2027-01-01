@@ -4,8 +4,8 @@ export default {
     displayName: 'Survive The Maze',
     hint: 'true',
     description: 'Get your way around the maze',
-    unlocksLevels: ['0009', '0010'],
-    unlocksInstructions: [],
+    unlocksLevels: ['0009'],
+    unlocksInstructions: ['JMP1'],
     bestStats: {
         cycles: 17,
         blocksUsed: 8,

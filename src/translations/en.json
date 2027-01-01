@@ -208,14 +208,14 @@
       "hint": "Navigate through the maze to find the exit."
     },
     "0009": {
-      "description": "This might seem impossible, maybe you have to finish another level first",
+      "description": "Jump over the wall and turn toward the flag.",
       "displayName": "The Wall",
-      "hint": "You might need a special block for this one..."
+      "hint": "Place JMP1 between STRT and the wall."
     },
     "0010": {
-      "description": "In this level we introduce randomness, you have to escape it!",
+      "description": "Find a route that works every time.",
       "displayName": "You Only Live Once",
-      "hint": "Randomness can be tricky, keep trying!"
+      "hint": "Jump over YOLO. Can you skip the arrow pointing back, too?"
     },
     "0011": {
       "description": "Flip the switch and fly through the door.",
@@ -233,9 +233,9 @@
       "hint": "Turn the top bird down and the bottom bird up. They can finish on different turns."
     },
     "0101": {
-      "description": "Just another AldousBroder Maze",
+      "description": "Use your jumps to take a shortcut.",
       "displayName": "Maze 101",
-      "hint": "Find your way through the maze."
+      "hint": "Look for a way to jump down through the middle."
     },
     "1001": {
       "description": "Avoid the monsters",

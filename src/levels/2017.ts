@@ -4,7 +4,7 @@ export default {
     displayName: 'Doubling down twice',
     hint: 'true',
     description: 'Take two numbers in the input, say 5 and 1. Return four numbers, 1 5 1 5',
-    unlocksLevels: ['2018'],
+    unlocksLevels: [],
     unlocksInstructions: ['DUP2'],
     targets: [{ requires: ['DOWN', 'READ', 'DUP2'], blocksUsed: 4, cycles: 65, maxConcurrency: 1 }],
     bestStats: {
