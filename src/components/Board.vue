@@ -74,7 +74,7 @@
             <h1 v-else>{{ $t('board.title') }}</h1>
             <div class="options">
                 <button
-                    v-if="guide.length"
+                    v-if="name && lessons[name]"
                     class="guide"
                     :title="$t('board.guide')"
                     :aria-label="$t('board.guide')"
@@ -579,7 +579,7 @@ import BlockPicker from './BlockPicker.vue'
 import ChickBubble from './ChickBubble.vue'
 import GhostLine from './GhostLine.vue'
 import { rescueAt, type Rescue } from '../progression'
-import { guideFor } from '../lessons'
+import { guideFor, lessons } from '../lessons'
 import FlightLesson from './FlightLesson.vue'
 import FlightResult from './FlightResult.vue'
 import TransferTrail from './TransferTrail.vue'
@@ -712,12 +712,12 @@ function restartWiki(delay: number) {
 const showLevelCompletedModal = ref(false)
 const showBlockSelectionModal = ref(false)
 const showHintPanel = ref(false)
-function boardGuide() {
+function boardGuide(mode: 'guide' | 'opening') {
     if (props.wikiMode || !props.name) return []
     const reward = store.levels[localStorage.getItem('pendingGuide') ?? '']
-    return guideFor(props.name, store.availableSpeeds, reward?.completed ? reward : undefined)
+    return guideFor(props.name, store.availableSpeeds, reward?.completed ? reward : undefined, mode)
 }
-const guide = ref(boardGuide())
+const guide = ref(boardGuide('opening'))
 const showLesson = ref(guide.value.length > 0)
 async function openGuide() {
     if (stepping.value) {
@@ -725,7 +725,7 @@ async function openGuide() {
         while (stepping.value) await sleep(10)
     }
     if (disposed || showLevelCompletedModal.value) return
-    guide.value = boardGuide()
+    guide.value = boardGuide('guide')
     showLesson.value = true
 }
 watch(showLesson, (open) => {
@@ -1192,7 +1192,7 @@ function retry() {
     reset()
     if (localStorage.getItem('pendingGuide')) {
         // A retry only needs the new tools. The book still opens the full guide.
-        const unlocks = boardGuide().filter((page) => page.unlock)
+        const unlocks = boardGuide('opening').filter((page) => page.unlock)
         if (unlocks.length) {
             guide.value = unlocks
             showLesson.value = true

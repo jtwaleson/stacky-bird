@@ -8,6 +8,8 @@ export interface Lesson {
     icon?: string
     label?: string
     unlock?: boolean
+    // Practice hints for familiar blocks belong in the book, not the opening dialog.
+    review?: boolean
 }
 
 export const lessons: Record<string, Lesson> = {
@@ -111,10 +113,20 @@ export const lessons: Record<string, Lesson> = {
     },
     '2011': { title: 'board.lessons.loopTitle', text: 'board.lessons.loop', tiles: ['INSZ'] },
     '2012': { title: 'board.lessons.emptyTitle', text: 'board.lessons.empty', tiles: ['INSZ'] },
-    '2013': { title: 'board.lessons.countTitle', text: 'board.lessons.count', tiles: ['INSZ'] },
+    '2013': {
+        title: 'board.lessons.countTitle',
+        text: 'board.lessons.count',
+        tiles: ['INSZ'],
+        review: true,
+    },
     '2014': { title: 'board.lessons.swapTitle', text: 'board.lessons.swap', tiles: ['ROT1'] },
     '2015': { title: 'board.lessons.compareTitle', text: 'board.lessons.compare', tiles: ['MINU'] },
-    '2016': { title: 'board.lessons.minTitle', text: 'board.lessons.min', tiles: ['MINU'] },
+    '2016': {
+        title: 'board.lessons.minTitle',
+        text: 'board.lessons.min',
+        tiles: ['MINU'],
+        review: true,
+    },
     '2017': { title: 'board.lessons.repeatTitle', text: 'board.lessons.repeat', tiles: ['DUP1'] },
     '2018': { title: 'board.lessons.rotateTitle', text: 'board.lessons.rotate', tiles: ['ROTA'] },
 }
@@ -150,7 +162,12 @@ const speedIntroductions: Record<string, Speed> = {
 
 // Carry a new tool to the next board even if the player takes a detour via the map.
 // On later visits the speed lesson stays with its introductory puzzle.
-export function guideFor(id: string, speeds: Speed[], reward?: Level): Lesson[] {
+export function guideFor(
+    id: string,
+    speeds: Speed[],
+    reward?: Level,
+    mode: 'guide' | 'opening' = 'guide',
+): Lesson[] {
     const lesson = lessons[id]
     if (!lesson) return []
     const pages: Lesson[] = []
@@ -158,8 +175,9 @@ export function guideFor(id: string, speeds: Speed[], reward?: Level): Lesson[] 
     if (speed && speeds.includes(speed))
         pages.push({ ...speedLessons[speed], unlock: speed === reward?.unlocksSpeed })
     const blocks = reward?.unlocksInstructions ?? []
+    const includeLesson = mode === 'guide' || !lesson.review
     for (const code of blocks) {
-        if (!lesson.tiles.includes(code))
+        if (!includeLesson || !lesson.tiles.includes(code))
             pages.push({
                 title: 'board.newBlock',
                 text: `instructions.${code}`,
@@ -167,7 +185,8 @@ export function guideFor(id: string, speeds: Speed[], reward?: Level): Lesson[] 
                 unlock: true,
             })
     }
-    pages.push({ ...lesson, unlock: blocks.some((code) => lesson.tiles.includes(code)) })
+    if (includeLesson)
+        pages.push({ ...lesson, unlock: blocks.some((code) => lesson.tiles.includes(code)) })
     if (id === '2007')
         pages.push({
             title: 'board.lessons.discardTitle',

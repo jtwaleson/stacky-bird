@@ -546,6 +546,24 @@ test('Every puzzle has a replayable, localized guide with valid examples', async
     )
 })
 
+test('Practice boards announce new tools once and keep familiar hints in the Guide', async () => {
+    const { guideFor } = await import('../src/lessons.ts')
+    for (const [source, target, earned, hint] of [
+        ['2012', '2013', 'SUMA', 'INSZ'],
+        ['2015', '2016', 'MINU', 'MINU'],
+    ]) {
+        const opening = guideFor(target, [], levels[source], 'opening')
+        assert.deepEqual(opening.map((page) => page.text), ['instructions.' + earned])
+        assert.ok(opening[0].unlock)
+        assert.deepEqual(guideFor(target, [], undefined, 'opening'), [])
+        const book = guideFor(target, [])
+        assert.deepEqual(book.map((page) => page.tiles), [[hint]])
+        assert.ok(!book[0].unlock)
+    }
+    const lesson = guideFor('2012', ['turbo'], levels['2011'], 'opening')
+    assert.deepEqual(lesson.map((page) => page.text), ['board.lessons.turbo', 'board.lessons.empty'])
+})
+
 test('Speed lessons get their own page, survive map detours and stay on the introductory board', async () => {
     const { guideFor } = await import('../src/lessons.ts')
     for (const [source, next, speed] of [
