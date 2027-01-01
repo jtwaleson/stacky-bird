@@ -38,7 +38,7 @@
     "showHint": "Show hint",
     "sound": "Sound",
     "stack": "Stack",
-    "starRule": "Earn a star for finishing, one for meeting the block target and one for meeting both the cycle and bird limits. Match one whole target for three stars. Each personal best is tracked separately across runs.",
+    "starRule": "One star for finishing, one for blocks, one for cycles and peak birds together. Meet all limits in one target row for three stars. Bests are per metric.",
     "step": "Step",
     "stop": "Stop and edit",
     "testCases": "Test cases",

@@ -114,7 +114,7 @@
                 </button>
             </div>
         </header>
-        <main class="game-main">
+        <main class="game-main" :inert="showLevelCompletedModal">
             <aside class="tools" v-if="!wikiMode">
                 <template v-if="store.availableInstructions.length">
                     <div class="tool-header">
@@ -2035,6 +2035,9 @@ onBeforeUnmount(() => {
     overflow: auto;
     padding: 7px;
     margin: -7px;
+}
+.game-main[inert] .palette {
+    overflow: hidden;
 }
 .palette button {
     padding: 0;

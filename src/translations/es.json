@@ -38,7 +38,7 @@
     "showHint": "Mostrar pista",
     "sound": "Sonido",
     "stack": "Pila",
-    "starRule": "Gana una estrella por terminar, otra por cumplir el límite de bloques y otra por cumplir los límites de ciclos y aves. Cumple una meta completa para ganar tres estrellas. Los récords son por categoría.",
+    "starRule": "Una estrella por terminar, otra por bloques y otra por ciclos y aves en conjunto. Cumple los límites de una fila para ganar tres estrellas. Los récords son por categoría.",
     "step": "Paso",
     "stop": "Parar y editar",
     "testCases": "Casos de prueba",

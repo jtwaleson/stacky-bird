@@ -1,5 +1,16 @@
 <template>
     <section class="result" aria-labelledby="outcome">
+        <div class="confetti" aria-hidden="true">
+            <span
+                v-for="i in 24"
+                :key="'spark' + i"
+                :style="{
+                    '--angle': i * 15 + 'deg',
+                    '--distance': 75 + (i % 5) * 21 + 'px',
+                    '--color': ['#fc6f4a', '#19c5ab', '#617ae9', '#ffba13'][i % 4],
+                }"
+            />
+        </div>
         <div class="summary">
             <div class="stars" :aria-label="stars + ' / 3'">
                 <i
@@ -7,15 +18,6 @@
                     :key="i"
                     :class="['bi-star-fill', { gold: i <= stars }]"
                     :style="{ '--i': i }"
-                />
-                <span
-                    v-for="i in 24"
-                    :key="'spark' + i"
-                    :style="{
-                        '--angle': i * 15 + 'deg',
-                        '--distance': 75 + (i % 5) * 21 + 'px',
-                        '--color': ['#fc6f4a', '#19c5ab', '#617ae9', '#ffba13'][i % 4],
-                    }"
                 />
             </div>
             <h2 id="outcome">
@@ -27,38 +29,40 @@
                           : $t('board.levelCompleted')
                 }}
             </h2>
-            <div v-if="blocks.length" class="prize">
-                <b>{{ $t('board.unlockedBlocks') }}</b>
-                <div v-for="code of blocks" :key="code" class="block">
-                    <Instruction v-bind="store.instructions[code]" unlocked class="icon" />
-                    {{ $t(`instructions.${code}`) }}
+            <div class="rewards">
+                <div v-if="blocks.length" class="prize">
+                    <b>{{ $t('board.unlockedBlocks') }}</b>
+                    <div v-for="code of blocks" :key="code" class="block">
+                        <Instruction v-bind="store.instructions[code]" unlocked class="icon" />
+                        {{ $t(`instructions.${code}`) }}
+                    </div>
                 </div>
-            </div>
-            <p v-if="levels[0]">
-                <i class="bi-unlock-fill" /> {{ $t('board.unlockedLevels') }} ·
-                {{ levels.map((id) => $t(`levels.${id}.displayName`)).join(' · ') }}
-            </p>
-            <p v-if="speed">
-                <i class="bi-lightning-fill" /> {{ $t('board.unlockedSpeed') }} ·
-                {{
-                    speed === 'fast'
-                        ? $t('board.fastSpeed')
-                        : speed === 'turbo'
-                          ? $t('board.turboSpeed')
-                          : $t('board.playSpeed')
-                }}
-            </p>
-            <button
-                class="color"
-                v-if="prize"
-                @click="equip(prize)"
-                :aria-pressed="prize === current"
-            >
-                <img :src="prize.src" alt="" /><span
-                    >{{ $t('menu.newBird') }} · {{ $t(prize.name) }}</span
+                <p v-if="levels[0]">
+                    <i class="bi-unlock-fill" /> {{ $t('board.unlockedLevels') }} ·
+                    {{ levels.map((id) => $t(`levels.${id}.displayName`)).join(' · ') }}
+                </p>
+                <p v-if="speed">
+                    <i class="bi-lightning-fill" /> {{ $t('board.unlockedSpeed') }} ·
+                    {{
+                        speed === 'fast'
+                            ? $t('board.fastSpeed')
+                            : speed === 'turbo'
+                              ? $t('board.turboSpeed')
+                              : $t('board.playSpeed')
+                    }}
+                </p>
+                <button
+                    class="color"
+                    v-if="prize"
+                    @click="equip(prize)"
+                    :aria-pressed="prize === current"
                 >
-                <b>{{ prize === current ? $t('menu.equipped') : $t('menu.equip') }}</b>
-            </button>
+                    <img :src="prize.src" alt="" /><span
+                        >{{ $t('menu.newBird') }} · {{ $t(prize.name) }}</span
+                    >
+                    <b>{{ prize === current ? $t('menu.equipped') : $t('menu.equip') }}</b>
+                </button>
+            </div>
             <details>
                 <summary>
                     {{ $t('board.performanceStats') }} · {{ $t('board.blocks') }}
@@ -68,23 +72,29 @@
                     <thead>
                         <tr>
                             <th></th>
-                            <th>{{ $t('board.this') }}</th>
-                            <th>{{ $t('board.yourBest') }}</th>
-                            <th v-if="different">{{ $t('board.sameKit') }}</th>
-                            <th v-for="(_, i) of goals" :key="i">
-                                {{ $t('board.ourBest') }} {{ goals.length > 1 ? i + 1 : '' }}
+                            <th v-for="metric of metrics" :key="metric">
+                                {{ $t(labels[metric]) }}
                             </th>
                         </tr>
                     </thead>
                     <tbody>
-                        <tr v-for="metric of metrics" :key="metric">
-                            <th>{{ $t(labels[metric]) }}</th>
-                            <td>{{ run[metric] }}</td>
-                            <td>{{ best[metric] }}</td>
-                            <td v-if="different">{{ sameKit[metric] }}</td>
+                        <tr>
+                            <th>{{ $t('board.this') }}</th>
+                            <td v-for="metric of metrics" :key="metric">{{ run[metric] }}</td>
+                        </tr>
+                        <tr>
+                            <th>{{ $t('board.yourBest') }}</th>
+                            <td v-for="metric of metrics" :key="metric">{{ best[metric] }}</td>
+                        </tr>
+                        <tr v-if="different">
+                            <th>{{ $t('board.sameKit') }}</th>
+                            <td v-for="metric of metrics" :key="metric">{{ sameKit[metric] }}</td>
+                        </tr>
+                        <tr v-for="(goal, i) of goals" :key="i">
+                            <th>{{ $t('board.ourBest') }} {{ goals.length > 1 ? i + 1 : '' }}</th>
                             <td
-                                v-for="(goal, i) of goals"
-                                :key="i"
+                                v-for="metric of metrics"
+                                :key="metric"
                                 :class="{ met: run[metric] <= goal[metric] }"
                             >
                                 {{ goal[metric] }}
@@ -145,7 +155,8 @@ const labels = {
 </script>
 <style scoped>
 .result {
-    width: min(450px, 91vw);
+    position: relative;
+    width: min(450px, 100vw - 32px);
     border-radius: 30px;
     display: flex;
     flex-direction: column;
@@ -159,7 +170,10 @@ const labels = {
 }
 .summary {
     padding: 24px 20px 4px;
-    overflow: auto;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
     background: linear-gradient(#fff4d0, white 170px);
 }
 .stars {
@@ -183,10 +197,20 @@ const labels = {
     -webkit-text-stroke: 2px #db8008;
     animation: pop 0.45s calc(0.14s * var(--i)) backwards;
 }
-.stars span {
+.summary:has(details[open]) .rewards {
+    display: none;
+}
+.confetti {
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+    pointer-events: none;
+    z-index: 1;
+}
+.confetti span {
     position: absolute;
     left: 50%;
-    top: 50%;
+    top: 56px;
     width: 7px;
     height: 13px;
     border-radius: 4px;
@@ -345,5 +369,80 @@ button.color {
 button.color[aria-pressed='true'] {
     background: #d8f8ed;
     color: #105443;
+}
+@media (max-height: 740px), (max-width: 370px) {
+    .summary {
+        padding: 12px 10px 0;
+    }
+    .stars {
+        height: 54px;
+        font-size: 34px;
+    }
+    .stars i:nth-child(2) {
+        font-size: 46px;
+    }
+    h2 {
+        margin: 8px 0;
+        font-size: 1.55rem;
+    }
+    .prize,
+    details {
+        padding: 8px 10px;
+    }
+    .block {
+        margin-top: 3px;
+    }
+    .icon,
+    .color img {
+        width: 44px;
+    }
+    p,
+    details {
+        margin: 8px 0;
+        line-height: 1.35;
+    }
+    table {
+        margin-top: 6px;
+        line-height: 1.2;
+    }
+    td,
+    th {
+        padding: 3px 1px;
+    }
+    footer {
+        padding-block: 6px 15px;
+    }
+}
+@media (max-height: 510px) and (min-width: 600px) {
+    .result {
+        width: min(720px, 94vw);
+    }
+    .summary {
+        display: grid;
+        grid-template-columns: 30% 1fr;
+        grid-template-rows: auto 1fr;
+        gap: 0 12px;
+    }
+    .stars,
+    h2 {
+        grid-column: 1;
+    }
+    .stars {
+        align-self: end;
+    }
+    .rewards {
+        grid-column: 2;
+        grid-row: 1;
+    }
+    details {
+        grid-column: 2;
+        grid-row: 2;
+    }
+    details[open] {
+        grid-row: 1/3;
+    }
+    .confetti {
+        width: 30%;
+    }
 }
 </style>

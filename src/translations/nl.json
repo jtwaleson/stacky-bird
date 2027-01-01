@@ -38,7 +38,7 @@
     "showHint": "Toon hint",
     "sound": "Geluid",
     "stack": "Stapel",
-    "starRule": "Eén ster voor de finish, één voor het aantal blokken en één voor de limieten voor stappen én vogels. Haal alle doelen van één kolom voor drie sterren. Je records gelden per onderdeel.",
+    "starRule": "Eén ster voor de finish, één voor blokken en één voor stappen en vogels samen. Haal alle doelen van één rij voor drie sterren. Records gelden per onderdeel.",
     "step": "Stap",
     "stop": "Stop en wijzig",
     "testCases": "Tests",
