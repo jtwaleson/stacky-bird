@@ -282,12 +282,26 @@ def bird(
     resolve=None,
     squint=0,
     clench=0,
+    chirp=0,
 ):
     transform(c, x, y, w / 310, angle)
     if left:
         c.scale(-1, 1)
     body, wing = feathers(skin, 1440 if w > 440 else 480, angry, resolve is not None)
     draw(c, body, 0, 0, 310)
+    if chirp:
+        # Open the lower beak under the original smiling upper bill.
+        transform(c, 74, 11, 1, -0.14)
+        c.move_to(-20, 0)
+        c.curve_to(-12, 12 + 30 * chirp, 12, 12 + 30 * chirp, 22, 0)
+        c.set_line_width(5)
+        c.set_source_rgb(*rgb("193650"))
+        c.stroke_preserve()
+        fill(c, "ff8d34")
+        c.move_to(-18, 0)
+        c.curve_to(-10, 4 + 24 * chirp, 10, 4 + 24 * chirp, 20, 0)
+        fill(c, NAVY, chirp)
+        c.restore()
     if resolve is not None:
         reaction(c, resolve, squint, clench)
     c.translate(-20, 21)
@@ -302,6 +316,7 @@ COLORS = {
     "BLCK": ("537897", "345677", "e0edff"),
     "JMP1": ("ffcab1", "ff946a", "993622"),
     "READ": ("ffcab1", "ff946a", "993622"),
+    "PLUS": ("d5c1ff", "9764dd", "452578"),
 }
 for op in ["CALL", "PICK", "YOLO", "SWCH", "DOOR"]:
     COLORS[op] = ("e5d7ff", "9874da", "543694")
@@ -315,6 +330,7 @@ ICONS = dict(
     LEFT="arrow-left",
     RGHT="arrow-right",
     READ="hexagon",
+    PLUS="plus-circle",
 )
 
 

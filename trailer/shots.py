@@ -179,6 +179,9 @@ def bubble(c, x, y, radius, strength):
     c.stroke()
 
 
+GREETING = 2.61
+
+
 def nest(c, t):
     # Stay on this branch for the whole raid. Follow Dad out and back with
     # the camera while the chicks stay anchored to the same five spots.
@@ -215,6 +218,13 @@ def nest(c, t):
             ghost(c, x + 180 * (1 - dive), y - 146 - 510 * (1 - dive), 180, t + i)
         if catch:
             bubble(c, x, y, 85 + 9 * lift, catch)
+        syllable = t - GREETING - 0.024 * i
+        chirp = max(
+            0,
+            sin(pi * clamp(syllable / 0.19)),
+            sin(pi * clamp((syllable - 0.16) / 0.59)),
+        )
+        y -= 42 * chirp
         bird(
             c,
             x,
@@ -225,6 +235,7 @@ def nest(c, t):
             angle=0.12 * sin(i + t * 3) + 0.43 * alarm,
             left=True,
             resolve=0 if alarm > 0.5 else None,
+            chirp=chirp,
         )
     for layer in range(6):
         width = 269 + 45 * layer
@@ -284,6 +295,19 @@ def nest(c, t):
         mix(y + 103 * sin(angle) + 14 * cos(angle), 131, release),
         0.1 + (0.22 + 0.09 * sin(t * 5)) * (1 - release),
     )
+    # One shared speech bubble, with a different rhythm for each chick.
+    age = t - GREETING
+    scale = ease((age + 0.16) / 0.3) - smooth((age - 1.12) / 0.27)
+    if scale > 0:
+        transform(c, 268, -257 - 9 * sin(5 * age), scale, -0.035)
+        for col, inset in [(NAVY, 0), (WHITE, 7)]:
+            box(c, -335 + inset, -77 + inset, 670 - 2 * inset, 154 - 2 * inset, 65, col)
+            c.move_to(-50 + inset, 61)
+            c.line_to(-16, 120 - 2 * inset)
+            c.line_to(29 - inset, 61)
+            fill(c, col)
+        title(c, "Hello, world!", 0, -1, 69, NAVY, 566, "DejaVu Sans Mono")
+        c.restore()
     # A goodbye before the trip.
     if 2.67 < t < 4.2:
         age = t - 2.67
@@ -730,6 +754,110 @@ def year(c, t):
     if t > 0.48:
         title(c, "THE YEAR OF THE BIRD", 0, 139, 145, SILVER, 1530, depth=8)
         flare(c, -876 + 1800 * smooth((t - 0.48) / 2.5), 39, 303, 0.92)
+    c.restore()
+
+
+STACK_BEATS = (0.46, 1.65, 2.8, 4.0)
+
+
+def challenge(c, t):
+    """Two READs push 2 and 3. PLUS pops both, then pushes the five."""
+    sky(c, t)
+    glow(c, 1460, 575, 975, "455ce5", 0.6)
+    vignette(c, 0.9)
+    first, second, add, result = STACK_BEATS
+    transform(c, 555, 521, 0.95 + 0.024 * t, -0.035)
+    title(c, "IT’S UP TO YOU TO", 0, -246, 78, SILVER, 823, depth=10)
+    if t >= first:
+        zoom = 1 + 0.17 * (1 - ease((t - first) / 0.28))
+        transform(c, 0, -51, zoom)
+        title(c, "SAVE THE WORLD", 0, 0, 163, METAL, 954, depth=13)
+        c.restore()
+        flare(
+            c,
+            -477 + 954 * smooth((t - first) / 1.12),
+            39,
+            193,
+            0.87 * (1 - smooth((t - first - 0.96) / 0.42)),
+        )
+    if t >= second:
+        transform(c, 0, 187, ease((t - second) / 0.18) + 0.001)
+        title(c, "WITH STACK-BASED", 0, -56, 83, SILVER, 859, depth=9)
+        title(c, "PROGRAMMING.", 0, 63, 102, SILVER, 858, depth=9)
+        c.restore()
+    c.restore()
+
+    # Fly along the instructions. Each input arcs into an open stack.
+    x = (
+        1190
+        + 92 * ease(t / first)
+        + 208 * smooth((t - first - 0.44) / (second - first - 0.44))
+        + 208 * smooth((t - second - 0.48) / (add - second - 0.48))
+    )
+    for i, op in enumerate(("READ", "READ", "PLUS")):
+        cell(c, op, 1282 + i * 208, 812, 181, max(0, 1 - abs(t - STACK_BEATS[i]) * 3))
+    bird(c, x, 646 + 12 * sin(6 * t), 192, t, angle=-0.16)
+    transform(c, 1490, 482, 1)
+    c.set_line_cap(cairo.LINE_CAP_ROUND)
+    for side in (-1, 1):
+        line(c, 177 * side, -259, 177 * side, 0, 10, "a9eaff")
+    line(c, -177, 0, 177, 0, 10, "a9eaff")
+    label(c, "STACK", 0, 36, 29, "c7ecff")
+
+    def value(x, y, num, col, scale):
+        transform(c, x, y, scale)
+        glow(c, 0, 0, 242, col, 0.5)
+        box(c, -144, -54, 288, 114, 25, NAVY)
+        box(c, -140, -50, 280, 100, 23, col)
+        title(c, str(num), 0, -3, 68, NAVY, 170, "DejaVu Sans Mono")
+        c.restore()
+
+    if t < result:
+        for i, (start, num, color) in enumerate([(first, 2, ICE), (second, 3, GOLD)]):
+            if t <= start:
+                continue
+            push = clamp((t - start) / 0.82)
+            pop = smooth((t - add - 0.16 * (1 - i)) / 0.37)
+            combine = smooth((t - result + 0.21) / 0.21)
+            # Sweep around the outside of the stack and enter from the top.
+            side = 2 * i - 1
+            arc = mix(-208 + i * 208, side * 302, smooth(push / 0.18))
+            px = arc * (1 - smooth((push - 0.4) / 0.3)) + side * 153 * pop * (
+                1 - combine
+            )
+            py = 125 - 440 * smooth((push - 0.13) / 0.39)
+            py = mix(py, -69 - 117 * i, smooth((push - 0.7) / 0.3))
+            py = mix(py, -304, pop) + 191 * combine
+            value(
+                px,
+                py,
+                num,
+                color,
+                (0.22 + 0.78 * push) * (1 - 0.28 * pop - 0.69 * combine),
+            )
+        if add + 0.39 < t < result - 0.14:
+            title(c, "+", 0, -304, 58, WHITE, 80, "DejaVu Sans Mono")
+    else:
+        age = t - result
+        value(
+            0,
+            -69 - 48 * (1 - ease(age / 0.26)),
+            5,
+            "75ffaf",
+            1 + 0.2 * (1 - ease(age / 0.24)),
+        )
+        burst(c, 0, -105, 329, age * 1.6)
+        for i in range(5):
+            reveal = ease((age - i * 0.08) / 0.26)
+            if reveal:
+                bird(
+                    c,
+                    (i - 2) * 106,
+                    -200 - 46 * reveal + 11 * sin(t * 6 + i),
+                    121 * reveal,
+                    t,
+                    i + 1,
+                )
     c.restore()
 
 

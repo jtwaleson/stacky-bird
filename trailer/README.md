@@ -1,6 +1,6 @@
 # The year of the bird
 
-A 44.8-second animated short for Stacky Bird. It uses the game's artwork and stages its own action. The six-lane rescue board is a trailer set. The separate Open sesame video remains a recording of the playable game.
+A 50-second animated short for Stacky Bird. It uses the game's artwork and stages its own action. The six-lane rescue board is a trailer set. The separate Open sesame video remains a recording of the playable game.
 
 ## Render
 
@@ -26,7 +26,11 @@ The renderer overwrites the selected output. Set `--jobs 1` for lower peak memor
 
 [render.py](render.py) holds the timeline and soundtrack. Each entry in `CUTS` runs until the next cut. `HITS` adds flashes and camera shake at specific times. The first bubble closes at `CAPTURE`, the close-up starts at `REACTION`, and `ACTION_OFFSET` keeps the chase and its music in sync.
 
-The instrumental cues [morning.flac](morning.flac) and [score.flac](score.flac) were created with Sound. In `soundtrack()`, each row gives the source index, in and out times, start time in the trailer and FFmpeg filters. The two plucked phrases accompany the twig and nest shots. The first horn marks the capture. A quieter swell follows Dad home to the empty nest. A quiet reprise of the bass drop accompanies the gasp. The three title hits use progressively slower versions of [impact.flac](impact.flac), a whoosh and bass hit created with Sound. Change `TITLE_BEATS` in [shots.py](shots.py) to move the text, facial poses, camera impacts and sounds together. The renderer makes the same mix for a single scene and the full trailer.
+The instrumental cues [morning.flac](morning.flac) and [score.flac](score.flac) were created with Sound. In `soundtrack()`, each row gives the source index, in and out times, start time in the trailer and FFmpeg filters. The two plucked phrases accompany the twig and nest shots. The first horn marks the capture. The [string bridge](bridge.flac) carries the music through the empty nest and the gasp. The challenge reprises the final fanfare before the logo.
+
+The three title hits use progressively slower versions of [impact.flac](impact.flac), a whoosh and bass hit created with Sound. Change `TITLE_BEATS` in [shots.py](shots.py) to move the text, facial poses, camera impacts and sounds together. The renderer makes the same mix for a single scene and the full trailer.
+
+Sound also supplied the string bridge and the [spoken greeting](hello.flac). The chicks sing out “Hello!” together, with “Hello, world!” in the speech bubble. The mix layers the same greeting at five pitches. Move `GREETING` to change when the beaks and audio start. The last scene before the logo follows `STACK_BEATS` for the two READs, PLUS and the sum.
 
 Edit the copy, camera paths and timing inside the corresponding function in [shots.py](shots.py). The time argument starts at zero for each shot. The coordinates on the board count from one. The camera scale is the width of one square in a 1920-pixel frame. Text and effects use a 1920 × 1080 canvas, with the top and bottom 99 pixels masked.
 
@@ -34,6 +38,7 @@ Edit the copy, camera paths and timing inside the corresponding function in [sho
 | --- | --- | --- |
 | 0 | intro | Pick up a twig at sunrise |
 | 3.6 | nest | Weave in the twig, say goodbye and fetch another one |
+| 6.21 | nest | The five chicks greet the world |
 | 11.6 | nest | The ghosts lift the chicks away. Dad returns and drops his twig |
 | 15.6 | serious | Hold the gasp, then narrow the eyes, clench the beak and glare at 17.2, 18 and 18.8 |
 | 20.8 | chase | Jump over the ghosts |
@@ -43,7 +48,8 @@ Edit the copy, camera paths and timing inside the corresponding function in [sho
 | 32.3 | jump | Take off together at 32.8, track the middle lanes and land at 35.36 |
 | 36.15 | home | Fly home together |
 | 38.3 | year | Reveal the year and tagline |
-| 41.8 | play | Logo, call to action and URL |
+| 41.8 | challenge | Save the world with stack-based programming. READ pushes 2, then 3. PLUS pops both and pushes 5 |
+| 47 | play | Logo, call to action and URL |
 
 The nest plays as a continuous shot. The flock and jump previews share one board and one clock in `rescue()`. Keep `RUN_UP` equal to the duration of the flock preview if you move the cut.
 

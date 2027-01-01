@@ -18,6 +18,8 @@ CAPTURE = NEST + 8
 REACTION = NEST + 12
 BEATS = [REACTION + t for t in shots.TITLE_BEATS]
 ACTION_OFFSET = BEATS[-1] - 4
+CHALLENGE = ACTION_OFFSET + 27
+CODA = 5.2
 CUTS = [
     (0, shots.intro, 0, 0),
     (NEST, shots.nest, 0, 0),
@@ -29,9 +31,10 @@ CUTS = [
     (ACTION_OFFSET + 17.5, shots.jump, 0, 0),
     (ACTION_OFFSET + 21.35, shots.home, 0.85, 15),
     (ACTION_OFFSET + 23.5, shots.year, 0.3, 14),
-    (ACTION_OFFSET + 27, shots.play, 0.86, 23),
+    (CHALLENGE, shots.challenge, 0.52, 16),
+    (CHALLENGE + CODA, shots.play, 0.86, 23),
 ]
-END = ACTION_OFFSET + 30
+END = CHALLENGE + CODA + 3
 HITS = [
     (CAPTURE, 0.24, 11),
     (BEATS[0], 0.18, 9),
@@ -42,6 +45,7 @@ HITS = [
     (ACTION_OFFSET + 12.95, 0.28, 9),
     (ACTION_OFFSET + 18, 0.24, 10),
     (ACTION_OFFSET + 20.56, 0.56, 16),
+    (CHALLENGE + shots.STACK_BEATS[-1], 0.34, 11),
 ]
 
 
@@ -73,8 +77,45 @@ def soundtrack(output):
             REACTION - 0.04,
             "volume=-10dB,afade=t=in:d=0.04,afade=t=out:st=0.72:d=0.97",
         ),
-        (1, 3.25, 30, ACTION_OFFSET + 3.25, "afade=t=in:d=1.39"),
+        (
+            3,
+            0,
+            6.4,
+            CAPTURE + 0.6,
+            "volume=9dB,afade=t=in:d=0.56,afade=t=out:st=5.1:d=1.29",
+        ),
+        (
+            1,
+            3.25,
+            27.42,
+            ACTION_OFFSET + 3.25,
+            "afade=t=in:d=1.39,afade=t=out:st=23.68:d=0.48",
+        ),
+        (1, 27 - CODA, 30, CHALLENGE, "afade=t=in:d=0.38"),
     ]
+    # Layer the unison greeting at five pitches, following the chicks' beaks.
+    for i, rate in enumerate((57120, 60600, 64800, 59040, 62400)):
+        tracks.append(
+            (
+                4,
+                0.13,
+                1.16,
+                NEST + shots.GREETING + i * 0.024,
+                f"asetrate={rate},aresample=48000,volume=-7dB",
+            )
+        )
+    for i, beat in enumerate(shots.STACK_BEATS):
+        rate = (84000, 96000, 72000, 54000)[i]
+        lead = 0.49 * 48000 / rate
+        tracks.append(
+            (
+                2,
+                0,
+                1.3,
+                CHALLENGE + beat - lead,
+                f"asetrate={rate},aresample=48000,volume=-9dB,afade=t=out:st={lead}:d=0.28",
+            )
+        )
     # The whoosh peaks in a bass hit at 0.49s. Lower the pitch and let
     # the tail ring out a little longer with every line of the title.
     for beat, rate, gain, tail in zip(
@@ -113,6 +154,10 @@ def soundtrack(output):
             str(HERE / "score.flac"),
             "-i",
             str(HERE / "impact.flac"),
+            "-i",
+            str(HERE / "bridge.flac"),
+            "-i",
+            str(HERE / "hello.flac"),
             "-filter_complex",
             ";".join(filters),
             "-c:a",
@@ -178,7 +223,7 @@ def encode_part(start, stop, width, fps, path):
         "-crf",
         "19",
         "-maxrate",
-        "4800k",
+        "3700k",
         "-bufsize",
         "4800k",
         "-vf",
