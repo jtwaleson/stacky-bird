@@ -3,9 +3,18 @@
         <SkyScene />
         <nav>
             <div class="tally">
-                <i class="bi-star-fill" /> {{ stars }} <span></span> <i class="bi-flag-fill" />
-                {{ store.completedLevels.length }} / {{ Object.keys(store.levels).length }}
+                <i class="bi-star-fill" /> {{ store.totalStars }} <span></span>
+                <i class="bi-flag-fill" /> {{ store.completedLevels.length }} /
+                {{ Object.keys(store.levels).length }}
             </div>
+            <button
+                class="closet"
+                :aria-label="$t('menu.birds')"
+                :title="$t('menu.birds')"
+                @click="collection = true"
+            >
+                <i class="bi-palette-fill" />
+            </button>
             <button class="wiki" @click="$router.push('/wiki')" :aria-label="$t('menu.viewWiki')">
                 <i class="bi-book-half" /> <span>{{ $t('menu.viewWiki') }}</span>
             </button>
@@ -25,6 +34,9 @@
                 ><i class="bi-chevron-down"
             /></label>
         </nav>
+        <vue-final-modal v-model="collection" class="modal-container" content-class="modal-content"
+            ><BirdCollection @close="collection = false"
+        /></vue-final-modal>
         <header>
             <div class="wordmark">
                 <h1 :aria-label="$t('menu.title')">Stacky <span>Bird</span></h1>
@@ -69,7 +81,7 @@
                         d="M153 23l4 14 14 4-14 4-4 14-4-14-14-4 14-4ZM428 175l6 19 18 5-18 5-6 18-5-18-19-5 19-5Z"
                     />
                 </svg>
-                <img src="/pip.svg" alt="" />
+                <img :src="plumage.src" alt="" />
             </div>
         </header>
         <FlightMap :next="nextLevel" />
@@ -131,13 +143,17 @@
     </div>
 </template>
 <script setup lang="ts">
+import { usePlumage } from '../plumage'
 import { computed, getCurrentInstance, nextTick, ref, watch } from 'vue'
 import { VueFinalModal } from 'vue-final-modal'
 import { useStore } from '../store'
 import InstructionList from './InstructionList.vue'
 import SkyScene from './SkyScene.vue'
+import BirdCollection from './BirdCollection.vue'
 import FlightMap from './FlightMap.vue'
 import { muted, toggleSound } from '../sounds'
+
+const { current: plumage } = usePlumage()
 
 const store = useStore()
 const instance = getCurrentInstance()
@@ -145,9 +161,7 @@ const showDemoVideoModal = ref(false)
 const demoVideoEl = ref<HTMLVideoElement | null>(null)
 
 const nextLevel = computed(() => store.playableOrder[0] ?? '0001')
-const stars = computed(() =>
-    store.completedLevels.reduce((sum, l) => sum + (store.records[l.name]?.stars ?? 1), 0),
-)
+const collection = ref(false)
 const hiddenInstructionCount = computed(() => {
     return Object.keys(store.instructions).length - store.availableInstructions.length
 })
@@ -480,6 +494,39 @@ footer button {
     }
     .watch {
         padding: 10px 6px;
+    }
+}
+nav .closet {
+    color: #8e50b4;
+}
+@media (max-width: 430px) {
+    nav {
+        gap: 4px;
+    }
+    nav button,
+    nav label,
+    .tally {
+        padding: 0 7px;
+    }
+    nav label i:last-child {
+        display: none;
+    }
+    .tally {
+        white-space: nowrap;
+        gap: 4px;
+    }
+}
+@media (max-width: 360px) {
+    nav label i:first-child,
+    .tally span {
+        display: none;
+    }
+    .tally {
+        font-size: 13px;
+        padding: 0 6px;
+    }
+    .tally i:first-child {
+        font-size: 17px;
     }
 }
 /* Screen-reader only */

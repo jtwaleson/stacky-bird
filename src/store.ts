@@ -74,6 +74,12 @@ export const useStore = defineStore('main', {
             }
             return result
         },
+        totalStars(): number {
+            return this.completedLevels.reduce(
+                (sum, level) => sum + (this.records[level.name]?.stars ?? 1),
+                0,
+            )
+        },
         availableInstructionsMap(): Record<string, Instruction> {
             const result: Record<string, Instruction> = {}
             const completedLevels = this.completedLevels

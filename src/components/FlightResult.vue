@@ -48,6 +48,17 @@
                           : $t('board.playSpeed')
                 }}
             </p>
+            <button
+                class="color"
+                v-if="prize"
+                @click="equip(prize)"
+                :aria-pressed="prize === current"
+            >
+                <img :src="prize.src" alt="" /><span
+                    >{{ $t('menu.newBird') }} · {{ $t(prize.name) }}</span
+                >
+                <b>{{ prize === current ? $t('menu.equipped') : $t('menu.equip') }}</b>
+            </button>
             <details>
                 <summary>
                     {{ $t('board.performanceStats') }} · {{ $t('board.blocks') }}
@@ -99,8 +110,10 @@
 import { computed } from 'vue'
 import { useStore } from '../store'
 import { inventoryKey, type LevelStats } from '../scoring'
+import { birds, usePlumage } from '../plumage'
 import Instruction from './Instruction.vue'
 const props = defineProps<{
+    beforeStars: number
     id: string
     inventory: string[]
     stars: number
@@ -114,6 +127,10 @@ const props = defineProps<{
 }>()
 defineEmits(['map', 'retry', 'next'])
 const store = useStore()
+const { current, equip } = usePlumage()
+const prize = computed(() =>
+    birds.find((b) => b.cost > props.beforeStars && b.cost <= store.totalStars),
+)
 const best = computed(() => store.levelStats[props.id] ?? props.run)
 const sameKit = computed(
     () => store.records[props.id]?.byInventory[inventoryKey(props.inventory)] ?? props.run,
@@ -303,5 +320,30 @@ button.action {
         padding-inline: 10px;
         font-size: 1rem;
     }
+}
+button.color {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 8px;
+    background: #efe5ff;
+    border-radius: 16px;
+    padding: 8px 12px;
+    color: #60329a;
+    font-size: 0.92rem;
+    text-align: left;
+}
+.color img {
+    width: 54px;
+}
+.color b {
+    margin-left: auto;
+    background: white;
+    border-radius: 12px;
+    padding: 6px 9px;
+}
+button.color[aria-pressed='true'] {
+    background: #d8f8ed;
+    color: #105443;
 }
 </style>

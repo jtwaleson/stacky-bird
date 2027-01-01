@@ -13,6 +13,7 @@
             :run="runStats"
             :stars="earnedStars"
             :goals="goals"
+            :before-stars="beforeStars"
             v-bind="rewards"
             :next="nextLevel"
             @retry="retry"
@@ -164,7 +165,7 @@
                     </p>
                 </template>
                 <div v-else class="welcome">
-                    <img src="/pip.svg" alt="" /><b>{{ $t('board.firstFlight') }}</b>
+                    <img :src="plumage.src" alt="" /><b>{{ $t('board.firstFlight') }}</b>
                     <p>{{ $t('levels.0001.hint') }}</p>
                 </div>
                 <button v-if="devMode" class="dev" @click="toggleLevelCompleteDevMode">
@@ -376,7 +377,11 @@
                                         {{ item }}
                                     </li>
                                 </transition-group>
-                                <img src="/pip.svg" alt="" :class="{ flap: bird.flappingImage }" />
+                                <img
+                                    :src="plumage.src"
+                                    alt=""
+                                    :class="{ flap: bird.flappingImage }"
+                                />
                             </div>
                         </template>
                         <div
@@ -489,6 +494,7 @@
 </template>
 
 <script setup lang="ts">
+import { usePlumage } from '../plumage'
 import { ref, computed, onMounted, onBeforeUnmount, getCurrentInstance, watch, nextTick } from 'vue'
 import { improves, targetsFor, starsFor, type Target } from '../scoring'
 import { sleep, oppositeDirection } from '../util'
@@ -501,6 +507,8 @@ import FlightResult from './FlightResult.vue'
 import cloneDeep from 'lodash/cloneDeep'
 import { VueFinalModal } from 'vue-final-modal'
 import * as sounds from '../sounds'
+
+const { current: plumage } = usePlumage()
 
 defineOptions({
     name: 'GameBoard',
@@ -646,6 +654,7 @@ const runStats = computed(() => ({
     maxConcurrency: maxBirdConcurrency.value,
 }))
 const earnedStars = computed(() => starsFor(runStats.value, goals.value))
+const beforeStars = ref(0)
 const rewards = ref<{ levels: string[]; blocks: string[]; speed?: string; record: boolean }>({
     levels: [],
     blocks: [],
@@ -1489,6 +1498,7 @@ const finish = () => {
             // Freeze unlocks before completion changes the inventory.
             if (props.name) {
                 const previous = store.levelStats[props.name]
+                beforeStars.value = store.totalStars
                 rewards.value = {
                     levels: props.unlocksLevels.filter(
                         (id) =>

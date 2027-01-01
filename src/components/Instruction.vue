@@ -13,7 +13,7 @@
             :title="translatedDescription"
             @dragend="dragend"
         >
-            <img v-if="name === 'STRT'" src="/pip.svg" alt="" draggable="false" />
+            <img v-if="name === 'STRT'" :src="plumage.src" alt="" draggable="false" />
             <i v-else-if="name === 'FINI'" class="symbol bi-flag-fill" />
             <i v-else-if="name === 'BLCK'" class="symbol bi-bricks" />
             <i v-else-if="name && arrows[name]" :class="'symbol bi-arrow-' + arrows[name]" />
@@ -48,8 +48,11 @@
     </div>
 </template>
 <script setup lang="ts">
+import { usePlumage } from '../plumage'
 import { ref, computed, getCurrentInstance } from 'vue'
 import { useStore } from '../store'
+
+const { current: plumage } = usePlumage()
 
 type Direction = 'up' | 'down' | 'left' | 'right'
 
