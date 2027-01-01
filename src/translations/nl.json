@@ -56,7 +56,7 @@
   "errors": {
     "atLeastOneNumber": "Er moet ten minste een getal op de stack staan",
     "ghostCaught": "Een geest heeft een vogel gevangen",
-    "hitWall": "Je hebt de muur geraakt",
+    "hitWall": "Een muur! Draai voordat je hem raakt.",
     "lessThanTwoNumbers": "Er staan minder dan twee getallen op de stack",
     "lockedDoor": "De deur is dicht. Vlieg eerst naar SWCH!",
     "multipleBluePortals": "Meer dan één blauw portaal gevonden.",

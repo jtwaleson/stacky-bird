@@ -56,7 +56,7 @@
   "errors": {
     "atLeastOneNumber": "Debe haber al menos un número en la pila",
     "ghostCaught": "Un fantasma atrapó un pájaro",
-    "hitWall": "Chocaste con la pared",
+    "hitWall": "¡Un muro! Gira antes de llegar.",
     "lessThanTwoNumbers": "Hay menos de dos números en la pila",
     "lockedDoor": "La puerta está cerrada. ¡Pasa primero por SWCH!",
     "multipleBluePortals": "Se encontró más de un portal azul.",

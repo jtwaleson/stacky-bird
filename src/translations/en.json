@@ -56,7 +56,7 @@
   "errors": {
     "atLeastOneNumber": "There should be at least one number on the stack",
     "ghostCaught": "A ghost caught a bird",
-    "hitWall": "You hit the wall",
+    "hitWall": "Wall ahead! Turn before you reach it.",
     "lessThanTwoNumbers": "There are less than two numbers on the stack",
     "lockedDoor": "The door is closed. Visit SWCH first!",
     "multipleBluePortals": "Found more than one blue portal.",

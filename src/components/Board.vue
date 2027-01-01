@@ -47,7 +47,8 @@
                 <h1>
                     <span>{{ name }}</span> {{ $t(`levels.${name}.displayName`) }}
                 </h1>
-                <p>{{ $t(`levels.${name}.description`) }}</p>
+                <p v-if="failure" class="collision" role="status">{{ failure.message }}</p>
+                <p v-else>{{ $t(`levels.${name}.description`) }}</p>
             </div>
             <h1 v-else>{{ $t('board.title') }}</h1>
             <div class="options">
@@ -239,16 +240,8 @@
                         <i class="bi-x-circle" />
                     </button>
                 </div>
-                <div
-                    class="debug-note"
-                    role="status"
-                    v-if="failure || marking || pausedAt"
-                    :class="{ failed: failure }"
-                >
-                    {{
-                        failure?.message ||
-                        (marking ? $t('board.markHelp') : $t('board.pausedAt') + ' ' + pausedAt)
-                    }}
+                <div class="debug-note" role="status" v-if="marking || pausedAt">
+                    {{ marking ? $t('board.markHelp') : $t('board.pausedAt') + ' ' + pausedAt }}
                 </div>
                 <div v-if="historyOpen" class="flight-log">
                     <small>{{ $t('board.logHelp') }}</small>
@@ -311,11 +304,30 @@
                                             (tile) => tile.x === x && tile.y === y,
                                         ),
                                         point: breakpoints.has(address(x, y)),
-                                        crash: failure?.cell === address(x, y),
                                     }"
                                     :style="{ gridColumn: x, gridRow: y }"
                                     @click.stop="togglePoint(x, y)"
-                                ></div>
+                                >
+                                    <svg
+                                        v-if="failure?.cell === address(x, y)"
+                                        class="impact"
+                                        :class="failure.side"
+                                        viewBox="0 0 42 42"
+                                        aria-hidden="true"
+                                    >
+                                        <path
+                                            d="M22 2 26 13 38 8 32 19 41 25 29 26 30 39 21 31 12 40 13 28 1 27 11 19 4 9 17 13Z"
+                                            fill="#ffb629"
+                                            stroke="#b53a19"
+                                            stroke-width="2.6"
+                                            stroke-linejoin="round"
+                                        />
+                                        <path
+                                            d="M21 13 24 20 30 22 23 25 20 31 17 24 12 21 18 19Z"
+                                            fill="white"
+                                        />
+                                    </svg>
+                                </div>
                             </template>
                         </template>
                         <template v-for="col in cols" :key="col">
@@ -408,6 +420,7 @@
                                 }"
                                 @click="editPlaced(levelTile)"
                                 :highlighted="
+                                    (levelTile.userPlaced || highlightSource === 'keyboard') &&
                                     highlightedSquareX === levelTile.x &&
                                     highlightedSquareY === levelTile.y
                                 "
@@ -658,7 +671,7 @@ const rewards = ref<{ levels: string[]; blocks: string[]; speed?: string; record
 const breakpoints = ref(new Set<string>())
 const marking = ref(false)
 const pausedAt = ref('')
-const failure = ref<{ cell: string; message: string } | null>(null)
+const failure = ref<{ cell: string; message: string; side?: Direction } | null>(null)
 const historyOpen = ref(false)
 const address = (x: number | null, y: number | null) => x + ',' + y
 const birdCell = (bird: Bird) => address(bird.x, bird.y)
@@ -1225,20 +1238,20 @@ const moveBird = (bird: Bird, distance = 1): Promise<void> | void => {
         bird.y = Math.max(1, Math.min(bird.y || 1, props.rows || 1))
         bird.birdClasses.length = 0
         bird.birdClasses.push(toRaw(bird.direction))
-        return dieBird('errors.outOfBoard', bird)
+        return dieBird('errors.outOfBoard', bird, undefined, bird.direction)
     }
 
     // Check for wall
     for (const tile of allTiles.value) {
         if (tile.name === 'DOOR' && !tile.state && tile.x === newX && tile.y === newY) {
-            return dieBird('errors.lockedDoor', bird, undefined, address(newX, newY))
+            return dieBird('errors.lockedDoor', bird, undefined, bird.direction)
         }
         if (tile.name === 'BLCK' && tile.x === newX && tile.y === newY) {
             // Bird stays at current position (last valid square before wall)
             // Don't move the bird, just update visual state and die
             bird.birdClasses.length = 0
             bird.birdClasses.push(toRaw(bird.direction))
-            return dieBird('errors.hitWall', bird, undefined, address(newX, newY))
+            return dieBird('errors.hitWall', bird, undefined, bird.direction)
         }
     }
 
@@ -1260,7 +1273,7 @@ const dieBird = async (
     message: string,
     bird: Bird,
     params?: Record<string, string | number>,
-    cell = birdCell(bird),
+    side?: Direction,
 ) => {
     if (disposed || stopping) return
     shouldStopPlaying.value = true
@@ -1274,7 +1287,7 @@ const dieBird = async (
         const $tr = instance?.proxy?.$tr
         const translatedMessage =
             $tr && params ? $tr(message, params) : $tr ? $tr(message) : message
-        failure.value = { cell, message: translatedMessage }
+        failure.value = { cell: birdCell(bird), side, message: translatedMessage }
     }
     reset(false, true)
 
@@ -2614,8 +2627,9 @@ onBeforeUnmount(() => {
     font-size: 14px;
     font-weight: bold;
 }
-.debug-note.failed {
-    color: #b22b39;
+.mission p.collision {
+    color: #932f25;
+    font-weight: 900;
 }
 .flight-log {
     max-height: 140px;
@@ -2647,8 +2661,7 @@ onBeforeUnmount(() => {
     box-shadow: inset 0 0 0 3px #fa5c66;
 }
 .trace.visited::before,
-.trace.point::after,
-.trace.crash::after {
+.trace.point::after {
     content: '';
     position: absolute;
     inset: 72% 42% 12%;
@@ -2656,23 +2669,40 @@ onBeforeUnmount(() => {
     border-radius: 100%;
     box-shadow: 0 0 0 3px #fff9;
 }
-.trace.point::after,
-.trace.crash::after {
+.trace.point::after {
     background: #f54454;
     inset: -4% auto auto -4%;
     width: 26%;
     height: 26%;
 }
-.trace.crash {
-    outline: 3px solid #f54454;
-    background: #ff43532e;
+.impact {
+    position: absolute;
+    width: 43%;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    pointer-events: none;
+    animation: impact 0.32s ease-out;
 }
-.trace.crash::after {
-    content: '×';
-    color: white;
-    display: grid;
-    place-items: center;
-    font: bold 16px/1 sans-serif;
+.impact.up {
+    top: 18%;
+}
+.impact.down {
+    top: 82%;
+}
+.impact.left {
+    left: 18%;
+}
+.impact.right {
+    left: 82%;
+}
+@keyframes impact {
+    from {
+        scale: 0;
+    }
+    55% {
+        scale: 1.45;
+    }
 }
 .live-stacks span {
     padding: 3px 8px;
@@ -2702,9 +2732,6 @@ onBeforeUnmount(() => {
 .instruments .debug-tools button[aria-expanded='true'] {
     background: #2059ae;
     color: white;
-}
-.trace.visited {
-    box-shadow: inset 0 0 0 2px #5399f555;
 }
 .trace.visited::before {
     inset: 40%;
