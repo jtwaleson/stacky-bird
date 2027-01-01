@@ -398,7 +398,7 @@
                         <button
                             class="control-btn speed-btn"
                             @click="resetButton"
-                            :disabled="!birdIsLoaded"
+                            :disabled="!birdIsLoaded && !failure"
                             title="Stop"
                         >
                             <i class="bi-stop-fill" />
@@ -502,7 +502,7 @@
                     </span>
                     <ul class="test-case-tabs">
                         <li
-                            @click="!birdIsLoaded && !stepping && (selectedTestCase = testCase)"
+                            @click="selectTest(testCase)"
                             v-for="(testCase, idx) in validation"
                             :key="idx"
                             :class="{
@@ -555,12 +555,93 @@
                 </div>
             </div>
 
+            <div v-if="!wikiMode" class="debug-tools">
+                <button
+                    :disabled="stepping || !frames.length"
+                    @click="rewind()"
+                    :title="$t('board.rewind')"
+                >
+                    <i class="bi-skip-start-fill" /> {{ $t('board.rewind') }}
+                </button>
+                <button :aria-pressed="marking" @click="marking = !marking">
+                    <i class="bi-record-circle" /> {{ $t('board.breakpoint') }}
+                    <b v-if="breakpoints.size">{{ breakpoints.size }}</b>
+                </button>
+                <button :aria-expanded="historyOpen" @click="historyOpen = !historyOpen">
+                    <i class="bi-clock-history" /> {{ $t('board.history') }} ·
+                    {{ failure ? (frames.at(-1)?.cycle ?? 0) + 1 : cyclesCount }}
+                </button>
+                <button
+                    v-if="breakpoints.size"
+                    @click="clearPoints"
+                    :title="$t('board.removePoints')"
+                    :aria-label="$t('board.removePoints')"
+                >
+                    <i class="bi-x-circle" />
+                </button>
+            </div>
+            <div
+                class="debug-note"
+                role="status"
+                v-if="failure || marking || pausedAt"
+                :class="{ failed: failure }"
+            >
+                {{
+                    failure?.message ||
+                    (marking ? $t('board.markHelp') : $t('board.pausedAt') + ' ' + pausedAt)
+                }}
+            </div>
+            <div v-if="historyOpen" class="flight-log">
+                <small>{{ $t('board.logHelp') }}</small>
+                <button
+                    v-for="(frame, i) in frames.slice().reverse()"
+                    :key="frame.cycle"
+                    :disabled="stepping"
+                    @click="rewind(frames.length - i - 1)"
+                >
+                    <b>#{{ frame.cycle + 1 }}</b>
+                    <span v-for="(bird, j) in frame.birds" :key="j"
+                        >{{ frame.actions[j] }} ({{ frame.positions[j] }}) · [{{
+                            bird.stack.slice().reverse().join(', ')
+                        }}]</span
+                    >
+                </button>
+            </div>
+            <div v-if="!wikiMode && birds.some((b) => b.stack.length)" class="live-stacks">
+                <div v-for="(bird, i) of birds" :key="i">
+                    <b>{{ $t('board.stack') }} {{ birds.length > 1 ? i + 1 : '' }}</b>
+                    <transition-group name="stackies">
+                        <span
+                            v-for="(v, j) in bird.stack.slice().reverse()"
+                            :key="bird.stack.length - j + ':' + v"
+                            >{{ v }}</span
+                        >
+                    </transition-group>
+                </div>
+            </div>
             <div class="board-container">
                 <div v-if="showTapHint" class="tap-hint">
                     <span class="mobile-hint"><T textKey="board.tapHint" /></span>
                     <span class="desktop-hint"><T textKey="board.tapHintDesktop" /></span>
                 </div>
                 <div class="board" :style="boardStyle">
+                    <template v-if="!wikiMode">
+                        <template v-for="x in cols" :key="x">
+                            <div
+                                v-for="y in rows"
+                                :key="y"
+                                class="trace"
+                                :class="{
+                                    marking,
+                                    visited: trail.has(address(x, y)),
+                                    point: breakpoints.has(address(x, y)),
+                                    crash: failure?.cell === address(x, y),
+                                }"
+                                :style="{ gridColumn: x, gridRow: y }"
+                                @click.stop="togglePoint(x, y)"
+                            ></div>
+                        </template>
+                    </template>
                     <template v-for="col in cols" :key="col">
                         <div
                             v-for="row in rows"
@@ -589,8 +670,8 @@
                         >
                             <transition-group name="stackies" class="stack" tag="ul">
                                 <li
-                                    v-for="(item, index) in bird.stack"
-                                    :key="index"
+                                    v-for="(item, index) in bird.stack.slice(-3)"
+                                    :key="index + ':' + item"
                                     class="field-style-F"
                                 >
                                     {{ item }}
@@ -642,7 +723,7 @@ import { ref, computed, onMounted, onBeforeUnmount, getCurrentInstance, watch, n
 import { targetsFor, starsFor, type Target } from '../scoring'
 import { sleep, oppositeDirection } from '../util'
 import { useStore, type LevelStats } from '../store'
-import { toRaw } from 'vue'
+import { shallowRef, toRaw } from 'vue'
 import { useRouter } from 'vue-router'
 import Instruction from './Instruction.vue'
 import InstructionList from './InstructionList.vue'
@@ -804,6 +885,82 @@ const target = computed(
             .sort((a, b) => starsFor(runStats.value, [b]) - starsFor(runStats.value, [a]))[0],
 )
 
+const breakpoints = ref(new Set<string>())
+const marking = ref(false)
+const pausedAt = ref('')
+const failure = ref<{ cell: string; message: string } | null>(null)
+const historyOpen = ref(false)
+const address = (x: number | null, y: number | null) => x + ',' + y
+const birdCell = (bird: Bird) => address(bird.x, bird.y)
+function capture() {
+    const positions = birds.value.map(birdCell)
+    const actions = positions.map(
+        (key) => allTiles.value.find((t) => address(t.x, t.y) === key)?.name || '→',
+    )
+    return {
+        positions,
+        actions,
+        cycle: cyclesCount.value,
+        peak: maxBirdConcurrency.value,
+        birds: cloneDeep(toRaw(birds.value)),
+        creeps: cloneDeep(toRaw(loadedCreeps.value)),
+        fixed: cloneDeep(toRaw(loadedLevelTiles.value)),
+        placed: cloneDeep(toRaw(userPlacedTiles.value)),
+        input: [...input.value],
+        test: selectedTestCase.value,
+        passed: { ...completedTestCases.value },
+    }
+}
+// A bounded, non-reactive snapshot per cycle, including all mutable instruction state.
+const frames = shallowRef<ReturnType<typeof capture>[]>([])
+const trail = computed(
+    () =>
+        new Set(
+            frames.value
+                .filter((f) => f.test === selectedTestCase.value)
+                .flatMap((f) => f.positions),
+        ),
+)
+function clearTrace() {
+    frames.value = []
+    failure.value = null
+    pausedAt.value = ''
+    historyOpen.value = false
+}
+function rewind(index = frames.value.length - 1) {
+    const frame = frames.value[index]
+    if (!frame || stepping.value || showLevelCompletedModal.value) return
+    frames.value = frames.value.slice(0, index)
+    failure.value = null
+    pausedAt.value = ''
+    cyclesCount.value = frame.cycle
+    maxBirdConcurrency.value = frame.peak
+    birds.value = frame.birds
+    loadedCreeps.value = frame.creeps
+    loadedLevelTiles.value = frame.fixed
+    userPlacedTiles.value = frame.placed
+    input.value = frame.input
+    selectedTestCase.value = frame.test
+    originalInput.value = [...(frame.test?.input ?? [])]
+    completedTestCases.value = frame.passed
+    updateFlappingSpeed()
+}
+function clearPoints() {
+    breakpoints.value.clear()
+    pausedAt.value = ''
+    marking.value = false
+}
+function togglePoint(x: number, y: number) {
+    const key = address(x, y)
+    if (breakpoints.value.has(key)) breakpoints.value.delete(key)
+    else breakpoints.value.add(key)
+    if (pausedAt.value === key) pausedAt.value = ''
+}
+function selectTest(test: TestCase) {
+    if (stepping.value || birdIsLoaded.value || selectedTestCase.value === test) return
+    reset()
+    selectedTestCase.value = test
+}
 const showTapHint = computed(() => {
     return (
         !props.wikiMode &&
@@ -1343,7 +1500,33 @@ const handleEscapeKey = (event: KeyboardEvent) => {
         (event.key === 'Enter' || event.key === ' ')
     )
         return
+    if (
+        !isInputFocused &&
+        !showBlockSelectionModal.value &&
+        !showLevelCompletedModal.value &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey
+    ) {
+        if (event.key === '[') {
+            rewind()
+            return
+        }
+        if (event.key === ']') {
+            stepButton()
+            return
+        }
+        if (
+            event.key.toLowerCase() === 'b' &&
+            highlightedSquareX.value &&
+            highlightedSquareY.value
+        ) {
+            togglePoint(highlightedSquareX.value, highlightedSquareY.value)
+            return
+        }
+    }
     if (event.key === 'Escape') {
+        marking.value = false
         if (showBlockSelectionModal.value) {
             closeBlockSelectionModal()
         }
@@ -1583,9 +1766,9 @@ const dieBird = async (message: string, bird: Bird, params?: Record<string, stri
         const $tr = instance?.proxy?.$tr
         const translatedMessage =
             $tr && params ? $tr(message, params) : $tr ? $tr(message) : message
-        toast.warning(translatedMessage)
+        failure.value = { cell: birdCell(bird), message: translatedMessage }
     }
-    reset()
+    reset(false, true)
 
     // In wiki mode, emit event and automatically restart after error
     if (props.wikiMode && props.active) {
@@ -1682,6 +1865,7 @@ function togglePlayback(mode: 'regular' | 'fast' | 'lightning') {
         shouldStopPlaying.value = true
         return
     }
+    marking.value = false
     activeMode.value = mode
     speed.value = mode === 'lightning' ? 10 : mode === 'fast' ? 60 : 245
     if (!props.wikiMode) {
@@ -1702,6 +1886,7 @@ const ultraFastButton = () => togglePlayback('lightning')
 function stepButton() {
     if (disposed || stopping || playing.value || showLevelCompletedModal.value) return
     if (pendingSteps.value >= 12) return
+    marking.value = false
     speed.value = 110
     pendingSteps.value++
     shouldStopPlaying.value = false
@@ -1730,6 +1915,7 @@ async function pump() {
 }
 const step = async () => {
     if (birds.value.length === 0) {
+        if (failure.value) clearTrace()
         runInventory.value = Object.keys(store.availableInstructionsMap)
         input.value = []
         originalInput.value = []
@@ -1743,6 +1929,16 @@ const step = async () => {
         if (stopping || disposed) return
     }
 
+    if (!props.wikiMode) {
+        const hit = birds.value.map(birdCell).find((key) => breakpoints.value.has(key))
+        if (playing.value && hit && !pausedAt.value) {
+            pausedAt.value = hit
+            shouldStopPlaying.value = true
+            return
+        }
+        pausedAt.value = ''
+        frames.value = [...frames.value.slice(-255), capture()]
+    }
     // Track cycles and max bird concurrency
     cyclesCount.value++
     if (birds.value.length > maxBirdConcurrency.value) {
@@ -1852,7 +2048,8 @@ const resetButton = async () => {
     stopping = false
 }
 
-const reset = (keepStats = false) => {
+const reset = (keepStats = false, keepFailure = false) => {
+    if (!keepStats && !keepFailure) clearTrace()
     loadedCreeps.value = cloneDeep(props.creeps)
     for (const tile of userPlacedTiles.value) {
         tile.state = null
@@ -1892,6 +2089,7 @@ const showHint = () => {
 }
 
 const saveBoardToLocalStorage = () => {
+    clearTrace()
     if (!props.name) {
         return
     }
@@ -3243,5 +3441,104 @@ onBeforeUnmount(() => {
 .secondary-btn:hover {
     background: #e0e0e0;
     border-color: #bbb;
+}
+
+.debug-tools,
+.debug-note,
+.live-stacks > div {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 6px auto;
+}
+.debug-tools button,
+.flight-log button {
+    font-size: 13px;
+    padding: 8px;
+    color: var(--text-color);
+    background: white;
+}
+.debug-tools [aria-pressed='true'],
+.debug-tools [aria-expanded='true'] {
+    background: #26365a;
+    color: white;
+}
+.debug-note {
+    color: #324493;
+    font-size: 14px;
+    font-weight: bold;
+}
+.debug-note.failed {
+    color: #b22b39;
+}
+.flight-log {
+    max-height: 140px;
+    overflow: auto;
+    width: min(470px, 100%);
+    margin: 0 auto;
+}
+.flight-log button {
+    display: flex;
+    width: 100%;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-family: var(--font-mono);
+}
+.flight-log button:hover {
+    background: #d3efff;
+}
+.trace {
+    position: relative;
+    z-index: 24;
+    pointer-events: none;
+    border-radius: 12%;
+}
+.trace.marking {
+    pointer-events: auto;
+    cursor: crosshair;
+}
+.trace.marking:hover {
+    box-shadow: inset 0 0 0 3px #fa5c66;
+}
+.trace.visited::before,
+.trace.point::after,
+.trace.crash::after {
+    content: '';
+    position: absolute;
+    inset: 42%;
+    background: #4379f3;
+    border-radius: 100%;
+    box-shadow: 0 0 0 3px #fff9;
+}
+.trace.point::after,
+.trace.crash::after {
+    background: #f54454;
+    inset: -4% auto auto -4%;
+    width: 26%;
+    height: 26%;
+}
+.trace.crash {
+    outline: 3px solid #f54454;
+    background: #ff43532e;
+}
+.trace.crash::after {
+    content: '×';
+    color: white;
+    display: grid;
+    place-items: center;
+    font: bold 16px/1 sans-serif;
+}
+.live-stacks span {
+    padding: 3px 8px;
+    border-radius: 7px;
+    background: #d6e5ff;
+    color: #194870;
+    font-weight: bold;
+}
+.live-stacks span:first-of-type {
+    background: #1954ca;
+    color: white;
 }
 </style>
