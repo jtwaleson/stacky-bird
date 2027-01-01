@@ -14,10 +14,19 @@
                 </template>
             </div>
             <h2 id="lesson-title">{{ $t(lesson.title) }}</h2>
-            <p id="lesson-text">{{ $t(lesson.text) }}</p>
-            <button ref="dismiss" class="action" @click="open = false">
-                {{ $t('board.gotIt') }} <i class="bi-check-lg" />
-            </button>
+            <StackDemo
+                v-if="lesson.demo && open"
+                id="lesson-text"
+                :demo="lesson.demo"
+                :intro="lesson.text"
+                @close="open = false"
+            />
+            <template v-else>
+                <p id="lesson-text">{{ $t(lesson.text) }}</p>
+                <button ref="dismiss" class="action" @click="open = false">
+                    {{ $t('board.gotIt') }} <i class="bi-check-lg" />
+                </button>
+            </template>
         </section>
     </VueFinalModal>
 </template>
@@ -26,6 +35,7 @@ import { ref } from 'vue'
 import { VueFinalModal } from 'vue-final-modal'
 import { useStore } from '../store'
 import type { Lesson } from '../lessons'
+import StackDemo from './StackDemo.vue'
 import Instruction from './Instruction.vue'
 
 const open = defineModel<boolean>({ required: true })

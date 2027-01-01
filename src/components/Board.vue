@@ -385,8 +385,8 @@
                             >
                                 <transition-group name="stackies" class="stack" tag="ul">
                                     <li
-                                        v-for="(item, index) in bird.stack.slice(-3)"
-                                        :key="index + ':' + item"
+                                        v-for="(item, index) in bird.stack.slice(-3).reverse()"
+                                        :key="bird.stack.length - index + ':' + item"
                                         class="field-style-F"
                                     >
                                         {{ item }}
@@ -2696,10 +2696,6 @@ onBeforeUnmount(() => {
         transform: translate(var(--lift, 0, -50%)) scale(1.22);
     }
 }
-.thebird:has(.stack li) .stack {
-    max-height: 50px;
-    overflow: auto;
-}
 .thebird .stack:empty {
     display: none;
 }
@@ -2717,8 +2713,8 @@ onBeforeUnmount(() => {
     /* Space between bird and stack */
     display: flex;
     flex-direction: column;
-    width: 35px;
-    /* Thinner stack */
+    min-width: 35px;
+    width: max-content;
     border-radius: 4px;
     background-color: rgba(51, 51, 51, 0.9);
     color: white;
@@ -2728,25 +2724,16 @@ onBeforeUnmount(() => {
 }
 
 .stack li {
-    display: block;
-    border-radius: 2px;
+    border-radius: 4px;
     text-align: center;
-    margin: 2px;
-    font-size: 14px;
-    /* Smaller font for smaller width */
-    font-weight: bold;
-    padding: 2px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
-    transition:
-        background-color 0.2s,
-        transform 0.2s;
+    margin: 1px 2px;
+    font: 800 12px/16px var(--font-main);
+    background: #d6e5ff;
+    color: #194870;
 }
-
-.stack li:last-child {
-    border-bottom: none;
-    /* Highlight the top of stack (last item = most recently pushed) */
-    background: rgba(0, 123, 255, 0.4);
-    box-shadow: inset 0 0 8px rgba(0, 123, 255, 0.3);
+.stack li:first-child {
+    background: #1954ca;
+    color: white;
 }
 
 /* Stack item animations */

@@ -2,6 +2,7 @@ export interface Lesson {
     title: string
     text: string
     tiles: string[]
+    demo?: 'read' | 'pair' | 'add'
 }
 
 // The block library explains individual tools. Pause only for a new mechanic.
@@ -30,13 +31,24 @@ export const lessons: Record<string, Lesson> = {
         tiles: ['STRT', 'STRT'],
     },
     '1001': { title: 'board.lessons.ghostTitle', text: 'board.lessons.ghost', tiles: [] },
-    '2001': { title: 'board.lessons.readTitle', text: 'board.lessons.read', tiles: ['READ'] },
+    '2001': {
+        title: 'board.lessons.readTitle',
+        text: 'board.lessons.read',
+        tiles: ['READ'],
+        demo: 'read',
+    },
     '2002': {
         title: 'board.lessons.stackTitle',
         text: 'board.lessons.stack',
         tiles: ['READ', 'READ'],
+        demo: 'pair',
     },
-    '2004': { title: 'board.lessons.addTitle', text: 'board.lessons.add', tiles: ['PLUS'] },
+    '2004': {
+        title: 'board.lessons.addTitle',
+        text: 'board.lessons.add',
+        tiles: ['PLUS'],
+        demo: 'add',
+    },
     '2007': {
         title: 'board.lessons.splitTitle',
         text: 'board.lessons.split',
