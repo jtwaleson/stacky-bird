@@ -11,7 +11,7 @@ from art import rect, clamp, WHITE
 
 HERE = Path(__file__).parent
 # Start (seconds), scene, incoming flash intensity, camera shake (pixels).
-# The first horn interrupts the morning. The original chase and all its hits
+# A metallic crash interrupts the morning. The original chase and all its hits
 # slide together so the landing stays locked to the brass fanfare.
 NEST = 3.6
 CAPTURE = NEST + 8
@@ -62,27 +62,33 @@ def soundtrack(output):
             "asetrate=36000,aresample=48000,volume=9dB,afade=t=out:st=3.6:d=1.6",
         ),
         (0, 0, 6, NEST - 0.05, "atempo=0.82,volume=9dB,afade=t=out:st=4.4:d=2.2"),
-        (1, 0, 3.96, CAPTURE - 2, "afade=t=out:st=3.2:d=0.76"),
+        # Keep the rising strings before the original horn. The slam's
+        # attack hits 170 ms into the sample, on the first closing bubble.
         (
             1,
             0,
-            2,
-            CAPTURE + 1.24,
-            "asetrate=36000,aresample=48000,volume=-7dB,afade=t=in:d=0.4,afade=t=out:st=1.23:d=1.30",
+            1.94,
+            CAPTURE - 3.3,
+            "asetrate=28200,aresample=48000,volume=8dB,afade=t=out:st=3.08:d=0.21",
+        ),
+        (5, 0, 3.1, CAPTURE - 0.17, "volume=-1.5dB"),
+        # Stretch the violin phrase to land on NICE BIRD. Keep the pulse
+        # clear on small speakers without piling bass onto the impacts.
+        (
+            3,
+            0,
+            8.2,
+            CAPTURE,
+            "asetrate=42000,aresample=48000,highpass=f=85,highshelf=f=470:g=4,"
+            "volume=9dB,afade=t=in:d=0.62,volume='1-0.42*clip((t-5.0)/0.52,0,1)':eval=frame,"
+            "afade=t=out:st=7.1:d=1.05",
         ),
         (
             1,
             17.96,
             19.65,
             REACTION - 0.04,
-            "volume=-10dB,afade=t=in:d=0.04,afade=t=out:st=0.72:d=0.97",
-        ),
-        (
-            3,
-            0,
-            6.4,
-            CAPTURE + 0.6,
-            "volume=9dB,afade=t=in:d=0.56,afade=t=out:st=5.1:d=1.29",
+            "volume=-13dB,afade=t=in:d=0.04,afade=t=out:st=0.72:d=0.97",
         ),
         (
             1,
@@ -158,6 +164,8 @@ def soundtrack(output):
             str(HERE / "bridge.flac"),
             "-i",
             str(HERE / "hello.flac"),
+            "-i",
+            str(HERE / "slam.flac"),
             "-filter_complex",
             ";".join(filters),
             "-c:a",
