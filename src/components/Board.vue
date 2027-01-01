@@ -1,5 +1,5 @@
 <template>
-    <FlightLesson v-if="lesson" v-model="showLesson" :lesson="lesson" />
+    <FlightLesson v-if="guide.length" v-model="showLesson" :pages="guide" />
     <ConfirmDialog
         v-if="!wikiMode"
         v-model="confirmClear"
@@ -23,7 +23,7 @@
             :stars="earnedStars"
             :goals="goals"
             :before-stars="beforeStars"
-            v-bind="rewards"
+            :record="record"
             :next="nextLevel"
             @retry="retry"
             @map="openMap"
@@ -62,6 +62,16 @@
             <h1 v-else>{{ $t('board.title') }}</h1>
             <div class="options">
                 <button
+                    v-if="guide.length"
+                    class="guide"
+                    :title="$t('board.guide')"
+                    :aria-label="$t('board.guide')"
+                    @click="openGuide"
+                >
+                    <i class="bi-book-half" /> <span>{{ $t('board.guide') }}</span>
+                </button>
+                <button
+                    class="hint"
                     v-if="hint"
                     :aria-label="$t('board.showHint')"
                     :title="$t('board.showHint')"
@@ -291,9 +301,6 @@
             <section class="stage">
                 <div v-if="showHintPanel && name && hint" class="hint-panel">
                     <i class="bi-lightbulb-fill" /> {{ $t(`levels.${name}.hint`) }}
-                    <button v-if="lesson && !playing && !stepping" @click="showLesson = true">
-                        <i class="bi-book" /> {{ $t(lesson.title) }}
-                    </button>
                 </div>
                 <div class="board-container">
                     <div
@@ -511,6 +518,7 @@
                         @click="fastButton"
                         :aria-pressed="activeMode === 'fast'"
                         :aria-label="$t('board.fastSpeed')"
+                        :title="$t('board.fastSpeed')"
                     >
                         <i
                             :class="
@@ -523,6 +531,7 @@
                         @click="ultraFastButton"
                         :aria-pressed="activeMode === 'lightning'"
                         :aria-label="$t('board.turboSpeed')"
+                        :title="$t('board.turboSpeed')"
                     >
                         <i
                             :class="
@@ -549,7 +558,7 @@ import Instruction from './Instruction.vue'
 import SkyScene from './SkyScene.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
 import BlockPicker from './BlockPicker.vue'
-import { lessons } from '../lessons'
+import { guideFor } from '../lessons'
 import FlightLesson from './FlightLesson.vue'
 import FlightResult from './FlightResult.vue'
 import cloneDeep from 'lodash/cloneDeep'
@@ -669,15 +678,22 @@ function restartWiki(delay: number) {
 const showLevelCompletedModal = ref(false)
 const showBlockSelectionModal = ref(false)
 const showHintPanel = ref(false)
-const lesson = computed(() => {
-    if (props.wikiMode || !props.name) return
-    if (props.name === '0009' && !store.availableInstructionsMap.JMP1) return
-    return lessons[props.name]
-})
-const lessonKey = 'lesson.' + props.name
-const showLesson = ref(!!lesson.value && !props.completed && !localStorage.getItem(lessonKey))
+function boardGuide() {
+    if (props.wikiMode || !props.name) return []
+    const reward = store.levels[localStorage.getItem('pendingGuide') ?? '']
+    return guideFor(props.name, store.availableSpeeds, reward?.completed ? reward : undefined)
+}
+const guide = ref(boardGuide())
+const showLesson = ref(guide.value.length > 0)
+async function openGuide() {
+    if (stepping.value) {
+        shouldStopPlaying.value = true
+        while (stepping.value) await sleep(10)
+    }
+    if (!disposed && !showLevelCompletedModal.value) showLesson.value = true
+}
 watch(showLesson, (open) => {
-    if (!open) localStorage.setItem(lessonKey, 'seen')
+    if (!open) localStorage.removeItem('pendingGuide')
 })
 const selectedFieldX = ref<number | null>(null)
 const selectedFieldY = ref<number | null>(null)
@@ -713,11 +729,7 @@ const runStats = computed(() => ({
 }))
 const earnedStars = computed(() => starsFor(runStats.value, goals.value))
 const beforeStars = ref(0)
-const rewards = ref<{ levels: string[]; blocks: string[]; speed?: string; record: boolean }>({
-    levels: [],
-    blocks: [],
-    record: false,
-})
+const record = ref(false)
 
 const activations = ref<Record<string, number>>({})
 function activate(cell: string) {
@@ -1081,6 +1093,10 @@ const nextLevel = computed(() => store.playableOrder[0])
 function retry() {
     showLevelCompletedModal.value = false
     reset()
+    if (localStorage.getItem('pendingGuide')) {
+        guide.value = boardGuide()
+        showLesson.value = true
+    }
 }
 function openMap() {
     showLevelCompletedModal.value = false
@@ -1409,24 +1425,12 @@ const finish = () => {
             emit('finishLevel')
             restartWiki(1500)
         } else {
-            // Freeze unlocks before completion changes the inventory.
             if (props.name) {
                 const previous = store.levelStats[props.name]
                 beforeStars.value = store.totalStars
-                rewards.value = {
-                    levels: props.unlocksLevels.filter(
-                        (id) =>
-                            !store.levels[id]?.completed &&
-                            !store.availableLevels.some((level) => level.name === id),
-                    ),
-                    blocks: props.unlocksInstructions.filter(
-                        (code) => !(code in store.availableInstructionsMap),
-                    ),
-                    speed:
-                        props.unlocksSpeed && !store.availableSpeeds.includes(props.unlocksSpeed)
-                            ? props.unlocksSpeed
-                            : undefined,
-                    record: !!previous && improves(runStats.value, previous),
+                record.value = !!previous && improves(runStats.value, previous)
+                if (!props.completed && (props.unlocksSpeed || props.unlocksInstructions.length)) {
+                    localStorage.setItem('pendingGuide', props.name)
                 }
                 store.saveLevelStats(
                     props.name,
@@ -1876,7 +1880,16 @@ onBeforeUnmount(() => {
     padding: 0;
     font-size: 21px;
 }
-.options button:first-child {
+.options button.guide {
+    width: auto;
+    padding-inline: 14px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 17px;
+    color: #2152ac;
+}
+.options button.hint {
     color: #b55c02;
 }
 .mission {
@@ -2010,11 +2023,6 @@ onBeforeUnmount(() => {
     grid-area: stage;
     min-width: 0;
     position: relative;
-}
-.hint-panel button {
-    background: #fff9e6;
-    color: inherit;
-    padding: 5px 10px;
 }
 .hint-panel {
     padding: 10px 16px;
@@ -2207,6 +2215,7 @@ onBeforeUnmount(() => {
     .game-header .home-button {
         padding: 0 12px;
     }
+    .guide span,
     .home-button span,
     .tools .dev {
         display: none;
@@ -2214,8 +2223,10 @@ onBeforeUnmount(() => {
     .game-header .options {
         gap: 6px;
     }
+    .game-header .options button.guide,
     .game-header .options button,
     .game-header .home-button {
+        padding: 0;
         min-height: 36px;
         width: 36px;
         border-radius: 12px;

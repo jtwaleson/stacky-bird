@@ -51,15 +51,18 @@ Playing and debugging
 ----
 
 - Choose Start or Continue, or pick a puzzle on the flight map. The first flight needs no blocks. The last bird to land on FINI ends the run automatically.
+- Each puzzle opens with a guide. Use the book button to read it again. New controls and blocks get their own pages on the next board, including after a trip to the map. The light bulb shows a separate puzzle hint.
 - Pick a block and tap multiple cells, or drag a block onto the board. Drag a placed block to move it. Hold Ctrl or Command to copy it. Right-click a placed block or tap it with the eraser to remove it.
 - Tap an empty cell with no block selected to search by code or description. Use the arrow keys and Enter to choose. Escape clears a placement tool.
-- Use Step or Space for your first two flights. Completing 0002 unlocks Play on all levels. Then use Space to play or pause, `]` to step and `[` to step back. Press B on a highlighted square to toggle a breakpoint. History keeps the last 256 cycles. Choose a row to rewind to the state before that cycle.
+- Use Step or Space for your first two flights. Completing 0002 unlocks Play on all levels. Fast unlocks after The Wall (0009) and Turbo after Sum I (2011). Then use Space to play or pause, `]` to step and `[` to step back. Press B on a highlighted square to toggle a breakpoint. History keeps the last 256 cycles. Choose a row to rewind to the state before that cycle.
 - After a crash, inspect the route and rewind or edit the solution. Stop resets the run and keeps your blocks.
 
 Scores and unlocks
 ----
 
 Finishing earns one star. Meeting the placed-block limit earns another. Meeting both the cycle and peak bird limits earns the third. Only player-placed blocks count, including unused ones. Cycles cover all test cases and include the final FINI instruction in each case. The map keeps the most stars earned in any one run per level. Open **My birds** on the home screen to choose a color.
+
+Next and Continue use the chapter order in [progression.ts](src/progression.ts). The map also lets you choose other unlocked puzzles. Completing 0008 gives you JMP1 for The Wall, followed by two puzzles that use jumps in different ways.
 
 Each level starts with an author benchmark in `bestStats`. Optional `targets` specify the instructions required for other routes. The game checks those requirements against the blocks unlocked at launch. A faster route can trade more blocks for fewer cycles. Three stars require a single run to meet all limits of one eligible target.
 

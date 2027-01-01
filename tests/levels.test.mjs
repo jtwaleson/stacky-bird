@@ -432,3 +432,49 @@ test('Continue visits every puzzle in map order with the required blocks', async
     }
     assert.deepEqual(store.playableOrder, [])
 })
+
+test('Every puzzle has a replayable, localized guide with valid examples', async () => {
+    const { guideFor, lessons } = await import('../src/lessons.ts')
+    assert.deepEqual(Object.keys(lessons).sort(), Object.keys(levels).sort())
+    for (const id of Object.keys(levels)) {
+        const pages = guideFor(id, ['play', 'fast', 'turbo'])
+        assert.ok(pages.length)
+        for (const { title, text, tiles, label } of pages) {
+            for (const tile of tiles) assert.ok(ops[tile], tile)
+            for (const key of [title, text, label].filter(Boolean))
+                for (const locale of languages)
+                    assert.ok(
+                        key.split('.').reduce((value, part) => value?.[part], locale),
+                        key,
+                    )
+        }
+    }
+    assert.deepEqual(
+        guideFor('2007', []).map((p) => p.tiles),
+        [['GEQ1'], ['VOID']],
+    )
+})
+
+test('Speed lessons get their own page, survive map detours and stay on the introductory board', async () => {
+    const { guideFor } = await import('../src/lessons.ts')
+    for (const [source, next, speed] of [
+        ['0002', '0003', 'play'],
+        ['0009', '0010', 'fast'],
+        ['2011', '2012', 'turbo'],
+    ]) {
+        assert.equal(levels[source].unlocksSpeed, speed)
+        assert.ok(guideFor(next, []).every((page) => !page.label))
+        const replay = guideFor(next, [speed])
+        assert.equal(replay[0].label, 'board.' + speed + 'Speed')
+        assert.ok(!replay[0].unlock)
+        for (const target of [next, source, '0001']) {
+            const pages = guideFor(target, [speed], levels[source])
+            assert.equal(pages[0].label, replay[0].label)
+            assert.ok(pages[0].unlock)
+            assert.deepEqual(pages[0].tiles, [])
+            for (const code of levels[source].unlocksInstructions)
+                assert.equal(pages.filter((p) => p.unlock && p.tiles.includes(code)).length, 1)
+        }
+    }
+    assert.equal(guideFor('0009', [], levels['0008']).length, 1)
+})

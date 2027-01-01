@@ -30,24 +30,6 @@
                 }}
             </h2>
             <div class="rewards">
-                <div v-if="blocks.length" class="prize">
-                    <b>{{ $t('board.unlockedBlocks') }}</b>
-                    <div v-for="code of blocks" :key="code" class="block">
-                        <Instruction v-bind="store.instructions[code]" unlocked class="icon" />
-                        {{ $t(`instructions.${code}`) }}
-                    </div>
-                </div>
-                <p v-if="levels[0]">
-                    <i class="bi-unlock-fill" /> {{ $t('board.unlockedLevels') }} ·
-                    {{ levels.map((id) => $t(`levels.${id}.displayName`)).join(' · ') }}
-                </p>
-                <p v-if="speed === 'play'" class="play-unlock">
-                    <i class="bi-play-fill" /> {{ $t('board.playUnlocked') }}
-                </p>
-                <p v-else-if="speed">
-                    <i class="bi-lightning-fill" /> {{ $t('board.unlockedSpeed') }} ·
-                    {{ speed === 'fast' ? $t('board.fastSpeed') : $t('board.turboSpeed') }}
-                </p>
                 <button
                     class="color"
                     v-if="prize"
@@ -127,7 +109,6 @@ import { computed } from 'vue'
 import { useStore } from '../store'
 import { inventoryKey, retryGoal, type LevelStats } from '../scoring'
 import { birds, usePlumage } from '../plumage'
-import Instruction from './Instruction.vue'
 const props = defineProps<{
     beforeStars: number
     id: string
@@ -136,9 +117,6 @@ const props = defineProps<{
     run: LevelStats
     goals: LevelStats[]
     record: boolean
-    blocks: string[]
-    levels: string[]
-    speed?: string
     next?: string
 }>()
 defineEmits(['map', 'retry', 'next'])
@@ -277,31 +255,7 @@ h2 {
     margin: 3px 6px 0;
     font-size: 0.88rem;
 }
-.play-unlock {
-    background: #fff1df;
-    color: #98360e;
-    padding: 10px 12px;
-    border-radius: 16px;
-}
-.prize {
-    border-radius: 20px;
-    background: #d8f8ed;
-    padding: 12px 16px;
-    color: #105443;
-}
-.block {
-    display: flex;
-    align-items: center;
-    text-align: left;
-    gap: 14px;
-    margin-top: 8px;
-    font-weight: 700;
-}
-.icon {
-    width: 58px;
-    flex: none;
-    aspect-ratio: 1;
-}
+
 p {
     font-weight: 700;
     font-size: 0.95rem;
@@ -425,14 +379,9 @@ button.color[aria-pressed='true'] {
         margin: 8px 0;
         font-size: 1.55rem;
     }
-    .prize,
     details {
         padding: 8px 10px;
     }
-    .block {
-        margin-top: 3px;
-    }
-    .icon,
     .color img {
         width: 44px;
     }

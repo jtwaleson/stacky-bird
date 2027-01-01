@@ -20,7 +20,7 @@
             </button>
         </div>
 
-        <FlightLesson v-if="lessons['2002']" :lesson="lessons['2002']" v-model="showStack" />
+        <FlightLesson v-if="lessons['2002']" :pages="[lessons['2002']]" v-model="showStack" />
         <button class="stack-help" v-if="selectedCategory === 'stack'" @click="openStack">
             <i class="bi-layers-fill" /> {{ $t('wiki.stackHelp') }}
         </button>

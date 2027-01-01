@@ -231,6 +231,7 @@ function factoryReset() {
         'levelStats',
         'flightRecords',
         'completedLevels',
+        'pendingGuide',
         ...Object.keys(store.levels).flatMap((id) => [id, 'lesson.' + id]),
     ]) {
         localStorage.removeItem(key)
