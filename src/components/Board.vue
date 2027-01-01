@@ -1647,6 +1647,9 @@ const step = async () => {
     if (birds.value.length > maxBirdConcurrency.value) {
         maxBirdConcurrency.value = birds.value.length
     }
+    // Manual stepping already has a cue. In automatic playback give the
+    // whole flock a single light tick when crossing open space.
+    let ticked = false
     // New birds join on the next cycle. Removing one cannot skip its sibling.
     for (const bird of [...birds.value]) {
         if (disposed || stopping || !birds.value.includes(bird)) return
@@ -1664,7 +1667,10 @@ const step = async () => {
             input.value.length === originalInput.value.length &&
             instruction?.name === 'STRT'
 
-        // Play sound immediately when bird is at the block (fire and forget, don't await)
+        if (!instruction && playing.value && !props.wikiMode && !ticked) {
+            ticked = true
+            void sounds.playSoundGlide()
+        }
         if (!isFirstStep && instruction && instruction.name) {
             sounds.playSoundForInstruction(instruction.name).catch(() => {
                 // Ignore sound errors

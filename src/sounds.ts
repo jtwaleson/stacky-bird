@@ -195,6 +195,18 @@ export async function playSoundSpawn() {
 }
 
 // Speed button clicks
+let lastGlide = -Infinity
+export async function playSoundGlide() {
+    if (muted.value) return
+    await ensureAudio()
+    if (!synth || muted.value) return
+    const now = Tone.now()
+    // Limit rapid turbo runs to a gentle pulse.
+    if (now - lastGlide < 0.05) return
+    lastGlide = now
+    synth.triggerAttackRelease('E5', 0.025, now, 0.18)
+}
+
 export async function playSoundSpeedStep() {
     await ensureAudio()
     synth?.triggerAttackRelease('C4', '0.08', Tone.now())
