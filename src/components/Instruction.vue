@@ -19,7 +19,7 @@
             <div class="code">{{ name }}</div>
             <div class="state" v-if="state !== null">{{ state }}</div>
             <div
-                v-if="outgoingDirections && outgoingDirections.length > 0"
+                v-if="name !== 'STRT' && outgoingDirections && outgoingDirections.length > 0"
                 class="direction-chevrons"
             >
                 <span v-if="outgoingDirections.includes('up')" class="direction-chevron chevron-up"

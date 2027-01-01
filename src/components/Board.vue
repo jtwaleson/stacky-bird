@@ -22,64 +22,19 @@
         />
     </vue-final-modal>
 
-    <!-- Block Selection Pop-up -->
     <vue-final-modal
         v-model="showBlockSelectionModal"
         class="modal-container"
         content-class="modal-content"
+        @opened="picker?.focusSearch()"
+        @update:model-value="!$event && closeBlockSelectionModal()"
     >
-        <div class="block-selection-popup" @keydown="handleModalKeyboard">
-            <div class="modal-header">
-                <h2>
-                    <T textKey="board.selectBlock" />
-                </h2>
-            </div>
-            <div class="modal-body">
-                <div class="search-container">
-                    <input
-                        ref="blockSearchInput"
-                        v-model="blockSearchQuery"
-                        type="text"
-                        class="block-search-input"
-                        :placeholder="$t('board.searchBlocks')"
-                        @keydown="handleModalInputKeyboard"
-                        @input="handleSearchInput"
-                    />
-                </div>
-                <div
-                    v-if="filteredInstructionsForSelection.length > 0"
-                    ref="blockSelectionGrid"
-                    class="block-selection-grid"
-                >
-                    <div
-                        v-for="(instruction, index) in filteredInstructionsForSelection"
-                        :key="instruction.name"
-                        class="block-selection-item"
-                        role="button"
-                        :aria-label="instruction.name"
-                        tabindex="0"
-                        @focus="highlightedBlockIndex = index"
-                        :class="{ 'highlighted-block': index === highlightedBlockIndex }"
-                        @click="selectBlock(instruction)"
-                    >
-                        <Instruction
-                            v-if="instruction.symbol && instruction.name && instruction.description"
-                            v-bind="instruction"
-                            unlocked
-                            class="selection-instruction"
-                        />
-                    </div>
-                </div>
-                <p v-else class="empty-message">
-                    <T textKey="board.noBlocksAvailable" />
-                </p>
-            </div>
-            <div class="modal-footer">
-                <button class="secondary-btn" @click="closeBlockSelectionModal">
-                    <T textKey="board.cancel" />
-                </button>
-            </div>
-        </div>
+        <BlockPicker
+            v-if="showBlockSelectionModal"
+            ref="picker"
+            @choose="selectBlock"
+            @cancel="closeBlockSelectionModal"
+        />
     </vue-final-modal>
 
     <div class="game-layout" :class="{ 'wiki-mode': wikiMode }">
@@ -534,7 +489,7 @@
 <script setup lang="ts">
 import { useTileDrag } from '../useTileDrag'
 import { usePlumage } from '../plumage'
-import { ref, computed, onMounted, onBeforeUnmount, getCurrentInstance, watch, nextTick } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, getCurrentInstance, watch } from 'vue'
 import { improves, targetsFor, starsFor, type Target } from '../scoring'
 import { sleep, oppositeDirection } from '../util'
 import { useStore, type LevelStats } from '../store'
@@ -542,6 +497,7 @@ import { shallowRef, toRaw } from 'vue'
 import { useRouter } from 'vue-router'
 import Instruction from './Instruction.vue'
 import SkyScene from './SkyScene.vue'
+import BlockPicker from './BlockPicker.vue'
 import FlightResult from './FlightResult.vue'
 import cloneDeep from 'lodash/cloneDeep'
 import { VueFinalModal } from 'vue-final-modal'
@@ -665,9 +621,8 @@ const highlightedSquareX = ref<number | null>(null)
 const highlightedSquareY = ref<number | null>(null)
 const highlightSource = ref<'mouse' | 'keyboard' | null>(null)
 const modalJustClosed = ref(false)
-const highlightedBlockIndex = ref(0)
-const blockSearchQuery = ref('')
-const blockSearchInput = ref<HTMLInputElement | null>(null)
+const picker = ref<InstanceType<typeof BlockPicker>>()
+
 const playing = ref(false)
 const shouldStopPlaying = ref(false)
 const birds = ref<Bird[]>([])
@@ -811,21 +766,6 @@ const allTiles = computed(() => {
     return loadedLevelTiles.value.concat(userPlacedTiles.value)
 })
 
-const availableInstructionsForSelection = computed(() => {
-    return store.availableInstructions
-})
-
-const filteredInstructionsForSelection = computed(() => {
-    if (!blockSearchQuery.value.trim()) {
-        return availableInstructionsForSelection.value
-    }
-    const query = blockSearchQuery.value.toLowerCase().trim()
-    return availableInstructionsForSelection.value.filter((instruction) => {
-        if (!instruction.name) return false
-        return instruction.name.toLowerCase().includes(query)
-    })
-})
-
 const isFieldEmpty = (x: number, y: number): boolean => {
     // Check if there's already a tile at this position
     for (const tile of allTiles.value) {
@@ -906,8 +846,6 @@ function handleFieldClick(x: number, y: number, event: MouseEvent) {
 const openBlockSelectionModal = (x: number, y: number) => {
     selectedFieldX.value = x
     selectedFieldY.value = y
-    blockSearchQuery.value = ''
-    highlightedBlockIndex.value = 0
     showBlockSelectionModal.value = true
 }
 
@@ -1023,154 +961,10 @@ const handleKeyboardNavigation = (event: KeyboardEvent) => {
     }
 }
 
-// Watch for modal opening and focus the search input immediately
-watch(showBlockSelectionModal, (isOpen) => {
-    if (isOpen) {
-        // Try multiple times with increasing delays to overcome modal library focus management
-        nextTick(() => {
-            focusSearchInput()
-            setTimeout(() => focusSearchInput(), 100)
-            setTimeout(() => focusSearchInput(), 250)
-            setTimeout(() => focusSearchInput(), 400)
-        })
-    }
-})
-
-const focusSearchInput = () => {
-    const input = blockSearchInput.value
-    if (input && input.offsetParent !== null) {
-        // Check if input is visible before focusing
-        try {
-            // Use requestAnimationFrame to ensure DOM is ready
-            requestAnimationFrame(() => {
-                if (input && input.offsetParent !== null) {
-                    input.focus({ preventScroll: true })
-                    // Select all text for immediate typing
-                    if (input.setSelectionRange) {
-                        input.setSelectionRange(0, input.value.length)
-                    }
-                }
-            })
-        } catch {
-            // Ignore focus errors
-        }
-    }
-}
-
-const blockSelectionGrid = ref<HTMLElement | null>(null)
-
-const handleSearchInput = () => {
-    // Reset highlight to first block when search changes
-    highlightedBlockIndex.value = 0
-}
-
-const handleModalInputKeyboard = (event: KeyboardEvent) => {
-    // Handle arrow keys and Enter in the input field
-    if (
-        event.key === 'ArrowUp' ||
-        event.key === 'ArrowDown' ||
-        event.key === 'ArrowLeft' ||
-        event.key === 'ArrowRight' ||
-        event.key === 'Enter'
-    ) {
-        handleModalKeyboard(event)
-    }
-}
-
-const handleModalKeyboard = (event: KeyboardEvent) => {
-    if (!showBlockSelectionModal.value || (event.target as HTMLElement).closest('button')) return
-
-    const filtered = filteredInstructionsForSelection.value
-    if (filtered.length === 0) {
-        return
-    }
-
-    switch (event.key) {
-        case 'Enter':
-            event.preventDefault()
-            event.stopPropagation()
-            // Select the highlighted block
-            if (highlightedBlockIndex.value >= 0 && highlightedBlockIndex.value < filtered.length) {
-                const block = filtered[highlightedBlockIndex.value]
-                if (block) {
-                    selectBlock(block)
-                }
-            }
-            break
-        case 'ArrowUp':
-            event.preventDefault()
-            event.stopPropagation()
-            moveModalHighlight('up')
-            break
-        case 'ArrowDown':
-            event.preventDefault()
-            event.stopPropagation()
-            moveModalHighlight('down')
-            break
-        case 'ArrowLeft':
-            event.preventDefault()
-            event.stopPropagation()
-            moveModalHighlight('left')
-            break
-        case 'ArrowRight':
-            event.preventDefault()
-            event.stopPropagation()
-            moveModalHighlight('right')
-            break
-    }
-}
-
-const moveModalHighlight = (direction: 'up' | 'down' | 'left' | 'right') => {
-    const filtered = filteredInstructionsForSelection.value
-    if (filtered.length === 0) {
-        return
-    }
-
-    // Calculate current number of columns dynamically
-    let cols = 2
-    if (blockSelectionGrid.value) {
-        const computedStyle = window.getComputedStyle(blockSelectionGrid.value)
-        const gridTemplateColumns = computedStyle.getPropertyValue('grid-template-columns')
-        cols = gridTemplateColumns.split(' ').length
-    }
-
-    const rows = Math.ceil(filtered.length / cols)
-    const currentRow = Math.floor(highlightedBlockIndex.value / cols)
-    const currentCol = highlightedBlockIndex.value % cols
-
-    let newRow = currentRow
-    let newCol = currentCol
-
-    switch (direction) {
-        case 'up':
-            newRow = currentRow > 0 ? currentRow - 1 : rows - 1
-            break
-        case 'down':
-            newRow = currentRow < rows - 1 ? currentRow + 1 : 0
-            break
-        case 'left':
-            newCol = currentCol > 0 ? currentCol - 1 : cols - 1
-            break
-        case 'right':
-            newCol = currentCol < cols - 1 ? currentCol + 1 : 0
-            break
-    }
-
-    let newIndex = newRow * cols + newCol
-
-    // Handle cases where the new row might have fewer columns than the previous one
-    if (newIndex >= filtered.length) {
-        newIndex = filtered.length - 1
-    }
-
-    highlightedBlockIndex.value = Math.max(0, newIndex)
-}
-
 const closeBlockSelectionModal = () => {
     showBlockSelectionModal.value = false
     selectedFieldX.value = null
     selectedFieldY.value = null
-    blockSearchQuery.value = ''
     if (highlightSource.value !== 'keyboard') handleMouseLeave()
     // Prevent mouse events from overriding for a short period
     modalJustClosed.value = true
@@ -2791,117 +2585,6 @@ onBeforeUnmount(() => {
 }
 .moving {
     opacity: 0.35;
-}
-
-/* Modal Styling */
-.modal-header {
-    padding: 20px;
-    border-bottom: 1px solid #eee;
-    background: #f9f9f9;
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-}
-
-.modal-header h2 {
-    margin: 0;
-    font-size: 1.5rem;
-    color: var(--accent-green);
-}
-
-.modal-body {
-    overflow-y: auto;
-    padding: 20px;
-}
-
-.modal-footer {
-    padding: 20px;
-    border-top: 1px solid #eee;
-    text-align: right;
-}
-
-/* Block Selection Modal */
-.block-selection-popup {
-    display: flex;
-    flex-direction: column;
-    background: #fff;
-    width: 600px;
-    max-width: 90vw;
-    max-height: 80vh;
-    padding: 0;
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-lg);
-    text-align: left;
-}
-
-.search-container {
-    padding: 15px;
-    border-bottom: 1px solid #eee;
-}
-
-.block-search-input {
-    width: 100%;
-    padding: 10px 15px;
-    border: 1px solid #ddd;
-    border-radius: var(--radius-sm);
-    font-size: 1rem;
-    font-family: var(--font-main);
-    outline: none;
-    transition: border-color 0.2s;
-}
-
-.block-search-input:focus {
-    border-color: var(--primary-color);
-    box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
-}
-
-.block-selection-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
-    gap: 15px;
-    padding: 10px;
-    max-height: 50vh;
-    overflow-y: auto;
-}
-
-.block-selection-item {
-    cursor: pointer;
-    transition:
-        transform 0.2s,
-        box-shadow 0.2s,
-        outline 0.2s;
-    border-radius: 4px;
-}
-
-.block-selection-item:hover {
-    transform: translateY(-2px);
-}
-
-.block-selection-item.highlighted-block {
-    outline: 4px solid #0066ff;
-    outline-offset: 2px;
-    box-shadow:
-        0 0 0 3px rgba(0, 102, 255, 0.4),
-        0 0 15px rgba(0, 102, 255, 0.6);
-    z-index: 1;
-    position: relative;
-}
-
-.block-selection-item .selection-instruction {
-    width: 100%;
-}
-
-.secondary-btn {
-    background: #f0f0f0;
-    color: #333;
-    border: 1px solid #ddd;
-    padding: 10px 20px;
-    border-radius: var(--radius-sm);
-    font-size: 1rem;
-    cursor: pointer;
-}
-
-.secondary-btn:hover {
-    background: #e0e0e0;
-    border-color: #bbb;
 }
 
 .debug-tools,
