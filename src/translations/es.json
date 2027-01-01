@@ -67,7 +67,7 @@
     "noMoreNumbers": "No hay más números para leer",
     "noOrangePortal": "No se encontró un portal naranja.",
     "notEnoughNumbers": "No hay suficientes números en la pila. Se necesitan {needed} elementos.",
-    "outOfBoard": "Estás fuera del tablero",
+    "outOfBoard": "¡Al vacío! Gira antes del borde.",
     "stackEmpty": "La pila está vacía",
     "stackEmptyCannotDuplicate": "La pila está vacía, no se puede duplicar el último número.",
     "unexpectedResult": "No terminaste con el resultado esperado en la pila. Esperado: {expected}, Real: {actual}"

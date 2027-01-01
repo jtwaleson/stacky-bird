@@ -67,7 +67,7 @@
     "noMoreNumbers": "Er zijn geen getallen meer om te lezen",
     "noOrangePortal": "Geen oranje portaal gevonden.",
     "notEnoughNumbers": "Niet genoeg getallen op de stack. Er zijn {needed} items nodig.",
-    "outOfBoard": "Je bent buiten het veld",
+    "outOfBoard": "Over de rand! Draai voor de afgrond.",
     "stackEmpty": "De stack is leeg",
     "stackEmptyCannotDuplicate": "De stack is leeg. Er moet ten minste een getal op staan.",
     "unexpectedResult": "Je bent niet geëindigd met het verwachte resultaat op de stack. Verwachte: {expected}, Werkelijk: {actual}"

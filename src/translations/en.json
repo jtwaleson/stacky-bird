@@ -67,7 +67,7 @@
     "noMoreNumbers": "There are no more numbers to read",
     "noOrangePortal": "Did not find an orange portal.",
     "notEnoughNumbers": "Not enough numbers on the stack. Need {needed} items.",
-    "outOfBoard": "You are out of the board",
+    "outOfBoard": "Over the edge! Turn before the drop.",
     "stackEmpty": "The stack is empty",
     "stackEmptyCannotDuplicate": "The stack is empty, can not duplicate the last number.",
     "unexpectedResult": "You did not finish with the expected result on the stack. Expected: {expected}, Actual: {actual}"

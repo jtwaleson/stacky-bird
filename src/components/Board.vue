@@ -1232,12 +1232,8 @@ const moveBird = (bird: Bird, distance = 1): Promise<void> | void => {
 
     // Check if new position is valid
     if (newX <= 0 || newY <= 0 || newX > props.cols || newY > props.rows) {
-        // Bird stays at current position (last valid square before going out of bounds)
-        // Clamp position to valid grid bounds to prevent CSS grid issues
-        bird.x = Math.max(1, Math.min(bird.x || 1, props.cols || 1))
-        bird.y = Math.max(1, Math.min(bird.y || 1, props.rows || 1))
-        bird.birdClasses.length = 0
-        bird.birdClasses.push(toRaw(bird.direction))
+        // Keep the last safe cell for the trail and rewind. Only the sprite falls.
+        bird.birdClasses = [bird.direction, 'falling']
         return dieBird('errors.outOfBoard', bird, undefined, bird.direction)
     }
 
@@ -1278,10 +1274,13 @@ const dieBird = async (
     if (disposed || stopping) return
     shouldStopPlaying.value = true
     pendingSteps.value = 0
-    await sleep(0.5 * speed.value)
+    const falling = message === 'errors.outOfBoard'
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (!reduced) await sleep(falling ? 260 : 0.5 * speed.value)
+    if (disposed || stopping) return
     sounds.playSoundDeath()
-    bird.birdClasses.push('dead')
-    await sleep(350)
+    if (!falling) bird.birdClasses.push('dead')
+    if (!reduced) await sleep(falling ? 600 : 350)
     if (disposed || stopping) return
     if (!props.wikiMode) {
         const $tr = instance?.proxy?.$tr
@@ -2426,6 +2425,121 @@ onBeforeUnmount(() => {
     margin-top: calc(100% + var(--spacing-md));
 }
 
+/* Let the sprite clear the edge before gravity takes over. The grid's
+   translate stays anchored to the last valid cell throughout. */
+.game-layout:has(.falling) {
+    overflow: clip;
+}
+.thebird.falling {
+    --ledge-x: 0%;
+    --ledge-y: 0%;
+    --turn: 1;
+    animation: cliff 850ms both;
+}
+.falling.right {
+    --ledge-x: 118%;
+}
+.falling.left {
+    --ledge-x: -118%;
+    --turn: -1;
+}
+.falling.up {
+    --ledge-y: -110%;
+}
+.falling.down {
+    --ledge-y: 102%;
+}
+.falling .stack {
+    opacity: 0;
+}
+.falling img {
+    animation: tumble 850ms both;
+}
+.falling::after {
+    content: '!';
+    position: absolute;
+    left: 75%;
+    top: -54%;
+    font: 700 clamp(20px, 4vw, 36px) var(--display);
+    color: #f43c27;
+    -webkit-text-stroke: 4px white;
+    paint-order: stroke fill;
+    animation: surprise 850ms both;
+}
+.falling.up::after {
+    top: 0;
+    left: 100%;
+}
+@keyframes cliff {
+    0% {
+        transform: translate(0, 0);
+        animation-timing-function: ease-out;
+    }
+    26% {
+        transform: translate(var(--ledge-x), var(--ledge-y)) scale(0.92);
+    }
+    44% {
+        transform: translate(var(--ledge-x), calc(var(--ledge-y) + 6%)) scale(0.94);
+        animation-timing-function: cubic-bezier(0.44, 0, 0.8, 0.44);
+    }
+    100% {
+        transform: translate(calc(var(--ledge-x) * 1.16), calc(var(--ledge-y) + 410%)) scale(0.12);
+    }
+}
+@keyframes tumble {
+    0%,
+    24% {
+        rotate: 0deg;
+    }
+    35% {
+        rotate: calc(var(--turn) * 18deg);
+    }
+    42% {
+        rotate: calc(var(--turn) * 7deg);
+        animation-timing-function: ease-in;
+    }
+    84% {
+        opacity: 1;
+    }
+    100% {
+        rotate: calc(var(--turn) * 450deg);
+        opacity: 0;
+    }
+}
+@keyframes surprise {
+    0%,
+    20%,
+    51%,
+    100% {
+        opacity: 0;
+        scale: 0.4;
+    }
+    26%,
+    44% {
+        opacity: 1;
+        scale: 1;
+    }
+}
+@media (max-width: 670px) and (prefers-reduced-motion: no-preference) {
+    .board:has(.falling.left, .falling.right) {
+        animation: make-space 850ms both;
+    }
+    @keyframes make-space {
+        25%,
+        80% {
+            scale: 0.86;
+        }
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .thebird.falling,
+    .thebird.falling img {
+        animation: none;
+    }
+    .falling::after {
+        display: none;
+    }
+}
 .thebird.dead img {
     filter: invert(1);
     height: 0;
