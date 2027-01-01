@@ -27,8 +27,10 @@ See it in action!
 
 [game.stackybird.com](https://game.stackybird.com/)
 
-Demo video (earlier interface)
+Demo video
 ----
+
+Watch a three-star run of **Open sesame**. The walkthrough shows how to place blocks, step through a route, and rewind a move using the flight history.
 
 <video src="public/stacky-bird-demo.mp4" controls preload="metadata">
   Your browser does not support the video tag.

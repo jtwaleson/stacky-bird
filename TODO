@@ -7,7 +7,6 @@ Open
 * [ ] 1 3 add more targets for unlocked instruction sets and check which scores are optimal
 * [ ] 1 3 group levels into age brackets?
 * [ ] 2 2 add instructions for TAKN, DRPN
-* [ ] 2 2 refresh the demo video for the flight map, block picker and debugger
 * [ ] 2 3 add background music
 * [ ] 2 3 create a level editor for quick level creation
 * [ ] 2 3 music levels, different notes, very horizontal levels
@@ -25,6 +24,7 @@ Open
 
 Completed
 
+* [x] 2 2 refresh the demo video for the flight map, block picker and debugger
 * [x] 1 1 add SWCH and DOOR in Open sesame (0011)
 * [x] 1 1 serialize rapid steps and animate movement between cells
 * [x] 1 1 handle multiple starts, failures and the last bird finishing
