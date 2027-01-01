@@ -129,12 +129,15 @@ export default {
         },
     },
     SWCH: {
-        symbol: 'bi-toggle-on',
+        symbol: 'bi-toggle-off',
         description: 'instructions.SWCH',
         instructionClass: 'D',
         async execute(_bird: Bird, board: Board) {
             for (const tile of board.allTiles ?? [])
-                if (tile.name === 'DOOR') {
+                if (tile.name === 'SWCH') {
+                    tile.state = tile.state ? 0 : 1
+                    tile.symbol = tile.state ? 'bi-toggle-on' : 'bi-toggle-off'
+                } else if (tile.name === 'DOOR') {
                     tile.state = tile.state ? 0 : 1
                     tile.symbol = tile.state ? 'bi-door-open-fill' : 'bi-door-closed-fill'
                 }

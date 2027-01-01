@@ -405,6 +405,11 @@
                             :style="birdStyle(creep)"
                         >
                             <img src="/ghost.svg" alt="" />
+                            <i
+                                class="heading"
+                                :class="'bi-arrow-' + creep.direction"
+                                aria-hidden="true"
+                            />
                         </div>
                         <template v-for="(levelTile, index) in allTiles" :key="index">
                             <Instruction
@@ -416,7 +421,7 @@
                                 :x="levelTile.x"
                                 :y="levelTile.y"
                                 :state="
-                                    levelTile.name === 'DOOR' || levelTile.name === 'CALL'
+                                    ['DOOR', 'SWCH', 'CALL'].includes(levelTile.name)
                                         ? null
                                         : levelTile.state
                                 "
@@ -2423,6 +2428,42 @@ onBeforeUnmount(() => {
     user-select: none;
 }
 
+.creep {
+    container-type: inline-size;
+}
+.heading {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    display: grid;
+    place-items: center;
+    width: 42%;
+    aspect-ratio: 1;
+    background: #48205e;
+    color: white;
+    box-shadow:
+        0 0 0 3cqw white,
+        0 5cqw 6cqw #41234e40;
+    font-size: 32cqw;
+    -webkit-text-stroke: 2cqw;
+    border-radius: 50%;
+}
+.up .heading {
+    top: 15%;
+}
+.down .heading {
+    top: 85%;
+}
+.left .heading {
+    left: 15%;
+}
+.right .heading {
+    left: 85%;
+}
+.running .heading {
+    scale: 0.8;
+}
 .creep img,
 .thebird img {
     width: 100%;

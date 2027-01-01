@@ -150,6 +150,7 @@ const classObject = computed(() => {
         draggable: props.draggable ?? false,
         userPlaced: props.userPlaced ?? false,
         fixed: props.fixed,
+        switched: props.symbol === 'bi-toggle-on' || props.symbol === 'bi-door-open-fill',
     }
     result[`field-style-${props.instructionClass}`] = true
     return result
@@ -240,6 +241,11 @@ const classObject = computed(() => {
     --tile: #e5d7ff;
     --edge: #af8fec;
     --ink: #543694;
+}
+.switched {
+    --tile: #abf8df;
+    --edge: #47bf97;
+    --ink: #125d55;
 }
 .field-style-Z {
     --tile: #537897;

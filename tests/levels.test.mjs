@@ -59,20 +59,25 @@ test('Every puzzle can be reached from the first one and has valid tiles and tra
 })
 test('Switches update every door, and closing a door blocks the bird', async () => {
     const doors = [{ name: 'DOOR' }, { name: 'DOOR' }]
+    const lever = { ...ops.SWCH, name: 'SWCH' }
+    assert.equal(lever.symbol, 'bi-toggle-off')
     let reason
     const board = {
-        allTiles: doors,
+        allTiles: [...doors, lever],
         dieBird: (key) => {
             reason = key
         },
     }
     await ops.SWCH.execute({}, board)
-    assert.ok(doors.every((d) => d.state === 1))
+    assert.equal(lever.symbol, 'bi-toggle-on')
+    assert.ok(doors.every((d) => d.state === 1 && d.symbol === 'bi-door-open-fill'))
     await ops.DOOR.execute({}, board, doors[0])
     assert.equal(reason, undefined)
     await ops.SWCH.execute({}, board)
     await ops.DOOR.execute({}, board, doors[0])
     assert.equal(reason, 'errors.lockedDoor')
+    assert.equal(lever.symbol, 'bi-toggle-off')
+    assert.ok(doors.every((d) => d.state === 0 && d.symbol === 'bi-door-closed-fill'))
 })
 test('Phones wait for each other and transfer exactly one item, including zero', async () => {
     const caller = { x: 1, y: 1, stack: [34, 0] }
