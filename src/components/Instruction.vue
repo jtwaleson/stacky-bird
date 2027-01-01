@@ -68,6 +68,7 @@ const props = withDefaults(
         y?: number | null
         draggable?: boolean
         userPlaced?: boolean
+        fixed?: boolean
         instructionClass?: string
         state?: number | null
         activation?: number
@@ -126,7 +127,9 @@ const translatedDescription = computed(() => {
 
     const $t = instance?.proxy?.$t
     // props.description should be a translation key like "instructions.UPWD"
-    return $t ? $t(props.description) : props.description
+    if (!$t) return props.description
+    const text = $t(props.description)
+    return props.fixed ? text + ' · ' + $t('board.fixed') : text
 })
 
 const arrows: Record<string, string> = { DOWN: 'down', UPWD: 'up', LEFT: 'left', RGHT: 'right' }
@@ -146,6 +149,7 @@ const classObject = computed(() => {
         unlocked: props.unlocked ?? false,
         draggable: props.draggable ?? false,
         userPlaced: props.userPlaced ?? false,
+        fixed: props.fixed,
     }
     result[`field-style-${props.instructionClass}`] = true
     return result
@@ -191,6 +195,32 @@ const classObject = computed(() => {
 }
 .instruction.unlocked {
     opacity: 1;
+}
+/* Shorter lip and two inset rivets for instructions built into the board. */
+.instruction.fixed {
+    box-shadow:
+        inset 0 -3cqw var(--edge),
+        inset 0 3cqw #10264420;
+}
+.fixed::before,
+.fixed::after {
+    content: '';
+    position: absolute;
+    top: 10%;
+    width: 9%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #1634586b;
+    box-shadow:
+        inset 0 1.8cqw #10264b44,
+        0 1.6cqw #ffffff92;
+    pointer-events: none;
+}
+.fixed::before {
+    left: 10%;
+}
+.fixed::after {
+    right: 10%;
 }
 .field-style-B,
 .field-style-G {

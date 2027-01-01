@@ -416,6 +416,7 @@
                                     (levelTile.outgoingDirections as Direction[]) || undefined
                                 "
                                 unlocked
+                                :fixed="!levelTile.userPlaced"
                                 :userPlaced="!birdIsLoaded && levelTile.userPlaced"
                                 :draggable="!birdIsLoaded && !stepping && levelTile.userPlaced"
                                 @pointerdown="
