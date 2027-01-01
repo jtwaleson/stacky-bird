@@ -229,12 +229,12 @@
     "0003": {
       "description": "Gira dos veces para aterrizar bajo la salida.",
       "displayName": "Vueltas y vueltas",
-      "hint": "Usa flechas para que el pájaro rodee los obstáculos."
+      "hint": "Gira primero hacia abajo y luego a la izquierda."
     },
     "0004": {
       "description": "¿Puedes volver a pasar por la salida?",
       "displayName": "ZigZag",
-      "hint": "Zigzaguea para evitar los obstáculos."
+      "hint": "Prueba a colocar LEFT justo a la derecha de STRT."
     },
     "0005": {
       "description": "Rodea el muro.",
@@ -244,7 +244,7 @@
     "0006": {
       "description": "Baja los escalones hasta la bandera.",
       "displayName": "La Escalera",
-      "hint": "Sube y baja como una escalera."
+      "hint": "Alterna DOWN y RGHT para bajar la escalera."
     },
     "0007": {
       "description": "Encuentra tu camino",
@@ -254,7 +254,7 @@
     "0008": {
       "description": "Encuentra tu camino por el laberinto",
       "displayName": "Sobrevive al laberinto",
-      "hint": "Navega por el laberinto para encontrar la salida."
+      "hint": "Baja antes del primer muro y busca una abertura a la izquierda."
     },
     "0009": {
       "description": "Salta el muro y gira hacia la bandera.",
@@ -289,22 +289,22 @@
     "1001": {
       "description": "Evita los monstruos",
       "displayName": "Siéntate monstruo, siéntate I",
-      "hint": "Espera a que pase el monstruo."
+      "hint": "Salta la casilla donde te cruzarías con el fantasma."
     },
     "1002": {
       "description": "Evita los monstruos",
       "displayName": "Siéntate monstruo, siéntate II",
-      "hint": "Espera a que pase el monstruo."
+      "hint": "Prueba a saltar una casilla antes."
     },
     "1003": {
       "description": "Evita los monstruos",
       "displayName": "Siéntate monstruo, siéntate III",
-      "hint": "Espera a que pase el monstruo."
+      "hint": "Fíjate en la fila de arriba. Un salto te permite cruzar más rápido."
     },
     "1004": {
       "description": "Evita los monstruos",
       "displayName": "Siéntate monstruo, siéntate IV",
-      "hint": "Espera a que pase el monstruo."
+      "hint": "Fíjate en dónde dan la vuelta los fantasmas. Se abre un hueco por un instante."
     },
     "2001": {
       "description": "En este nivel tenemos que recoger un número y llevarlo a la meta",
@@ -337,7 +337,7 @@
       "hint": "Usa READ y luego DUP1."
     },
     "2007": {
-      "description": "Recoge un número, si es menor que 1, deséchalo. Si es mayor, llévalo a la meta.",
+      "description": "Lleva el número a la bandera solo si es mayor que cero.",
       "displayName": "Lógica",
       "hint": "Usa GEQ1 para ramificar según el número."
     },
@@ -367,14 +367,14 @@
       "hint": "Lee todos los números y usa PLUS."
     },
     "2013": {
-      "description": "Lee todos los números en la entrada y simplemente devuelve la cantidad total de números leídos.",
+      "description": "Lleva a la bandera la cantidad de números de la entrada.",
       "displayName": "Cuenta",
-      "hint": "Usa READ y mantén la cuenta."
+      "hint": "INSZ cuenta los números que quedan por leer. Pruébalo antes de recoger nada."
     },
     "2014": {
-      "description": "Habrá dos números en la entrada. Devuélvelos en orden inverso.",
+      "description": "Intercambia los dos números de arriba de la pila.",
       "displayName": "Intercambiar",
-      "hint": "Lee dos números y usa SWAP."
+      "hint": "Lee los dos números y pasa por ROT1 en el centro."
     },
     "2015": {
       "description": "Habrá dos números en la entrada. Devuelve solo el número más grande.",

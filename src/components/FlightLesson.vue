@@ -9,6 +9,7 @@
         <section
             v-if="lesson"
             class="lesson"
+            :class="{ interactive: lesson.demo }"
             aria-labelledby="lesson-title"
             aria-describedby="lesson-text"
         >
@@ -141,5 +142,20 @@ p {
     padding: 10px 24px;
     font-size: 1.2rem;
     margin-bottom: 6px;
+}
+@media (max-height: 800px) {
+    .interactive {
+        padding-block: 8px 14px;
+    }
+    .interactive header {
+        margin-bottom: 4px;
+    }
+    .interactive .example {
+        width: 52px;
+    }
+    .interactive h2 {
+        font-size: 1.4rem;
+        margin: 10px 0 0;
+    }
 }
 </style>

@@ -175,4 +175,18 @@ button.action {
     font-size: 1.15rem;
     margin-bottom: 5px;
 }
+@media (max-height: 800px) {
+    img {
+        width: 48px;
+    }
+    p {
+        margin-block: 8px;
+        line-height: 1.35;
+    }
+}
+@media (max-width: 380px) {
+    span small {
+        font-size: 0.75rem;
+    }
+}
 </style>

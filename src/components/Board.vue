@@ -690,7 +690,9 @@ async function openGuide() {
         shouldStopPlaying.value = true
         while (stepping.value) await sleep(10)
     }
-    if (!disposed && !showLevelCompletedModal.value) showLesson.value = true
+    if (disposed || showLevelCompletedModal.value) return
+    guide.value = boardGuide()
+    showLesson.value = true
 }
 watch(showLesson, (open) => {
     if (!open) localStorage.removeItem('pendingGuide')
@@ -1094,8 +1096,12 @@ function retry() {
     showLevelCompletedModal.value = false
     reset()
     if (localStorage.getItem('pendingGuide')) {
-        guide.value = boardGuide()
-        showLesson.value = true
+        // A retry only needs the new tools. The book still opens the full guide.
+        const unlocks = boardGuide().filter((page) => page.unlock)
+        if (unlocks.length) {
+            guide.value = unlocks
+            showLesson.value = true
+        }
     }
 }
 function openMap() {
