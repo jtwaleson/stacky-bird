@@ -117,6 +117,42 @@ test('Phones wait for each other and transfer exactly one item, including zero',
     assert.deepEqual(other.stack, [0])
     assert.equal(await ops.PICK.execute(other, board), 'NOMOVE')
 })
+test('Transfers deliver numbers only on arrival and keep subtraction in Stack order', async () => {
+    const bird = { stack: [] }
+    const events = []
+    let arrive
+    const board = {
+        speed: 0,
+        input: [0, -7],
+        transfer(event) {
+            events.push(event)
+            return new Promise((resolve) => (arrive = resolve))
+        },
+    }
+    const first = ops.READ.execute(bird, board)
+    assert.deepEqual(board.input, [-7])
+    assert.deepEqual(bird.stack, [])
+    arrive()
+    await first
+    assert.deepEqual(bird.stack, [0])
+    const tile = { state: null }
+    for (const code of ['READ', 'MINU', 'DUP1', 'DUMP', 'DUMP', 'PLUS']) {
+        const pending = ops[code].execute(bird, board, tile)
+        arrive()
+        await pending
+    }
+    assert.deepEqual(events, [
+        { kind: 'READ', value: 0 },
+        { kind: 'READ', value: -7 },
+        { kind: 'MINU', left: 0, right: -7 },
+        { kind: 'DUP1', value: 7 },
+        { kind: 'deposit', value: 7 },
+        { kind: 'pickup', value: 7 },
+        { kind: 'PLUS', left: 7, right: 7 },
+    ])
+    assert.deepEqual(bird.stack, [14])
+    assert.equal(tile.state, null)
+})
 test('Rotation and validation agree about the top of the stack', async () => {
     for (const { input, finalStack } of levels['2018'].validation) {
         const bird = { stack: [...input] }

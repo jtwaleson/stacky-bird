@@ -48,7 +48,14 @@ interface BoardObject {
     [key: string]: unknown
 }
 
+export type Transfer =
+    | { kind: 'READ' | 'DUP1' | 'deposit' | 'pickup'; value: number }
+    | { kind: 'CALL'; value: number; receiver: Bird }
+    | { kind: 'SWCH' }
+    | { kind: 'PLUS' | 'MINU'; left: number; right: number }
+
 interface Board {
+    transfer?: (event: Transfer) => Promise<void> | undefined
     selectedTestCase?: TestCase
     input: number[]
     speed: number
@@ -80,6 +87,23 @@ interface RevMap {
     left: 'right'
     right: 'left'
     down: 'up'
+}
+
+function arithmetic(kind: 'PLUS' | 'MINU') {
+    return async (bird: Bird, board: Board) => {
+        const right = bird.stack.at(-1)
+        const left = bird.stack.at(-2)
+        if (left === undefined || right === undefined)
+            return board.dieBird('errors.lessThanTwoNumbers', bird)
+        const flight = board.transfer?.({ kind, left, right })
+        if (flight) await flight
+        bird.stack.pop()
+        if (!flight) await sleep(board.speed)
+        bird.stack.pop()
+        if (!flight) await sleep(board.speed)
+        bird.stack.push(kind === 'PLUS' ? left + right : left - right)
+        await sleep(board.speed)
+    }
 }
 
 export default {
@@ -137,7 +161,10 @@ export default {
                 if (tile.name === 'SWCH') {
                     tile.state = tile.state ? 0 : 1
                     tile.symbol = tile.state ? 'bi-toggle-on' : 'bi-toggle-off'
-                } else if (tile.name === 'DOOR') {
+                }
+            await board.transfer?.({ kind: 'SWCH' })
+            for (const tile of board.allTiles ?? [])
+                if (tile.name === 'DOOR') {
                     tile.state = tile.state ? 0 : 1
                     tile.symbol = tile.state ? 'bi-door-open-fill' : 'bi-door-closed-fill'
                 }
@@ -173,9 +200,13 @@ export default {
                     return board.dieBird('errors.noAnswer', bird)
                 return 'NOMOVE'
             }
-            receiver.stack.push(bird.stack.pop()!)
+            const value = bird.stack.pop()!
+            const flight = board.transfer?.({ kind: 'CALL', value, receiver })
+            if (flight) await flight
+            receiver.stack.push(value)
             receiver.answered = true
             tile.state = 1
+            if (flight) await sleep(Math.min(90, board.speed))
         },
     },
     PICK: {
@@ -250,11 +281,11 @@ export default {
             if (board.input.length == 0) {
                 return await board.dieBird('errors.noMoreNumbers', bird)
             }
-            const input = toRaw(board.input.shift())
-            if (input !== undefined) {
-                bird.stack.push(input)
-            }
-            await sleep(board.speed)
+            const value = toRaw(board.input.shift())!
+            const flight = board.transfer?.({ kind: 'READ', value })
+            if (flight) await flight
+            bird.stack.push(value)
+            await sleep(flight ? Math.min(90, board.speed) : board.speed)
         },
         instructionClass: 'C',
     },
@@ -262,17 +293,10 @@ export default {
         symbol: 'ↀ',
         description: 'instructions.DUP1',
         async execute(bird: Bird, board: Board) {
-            if (bird.stack.length < 1) {
-                return await board.dieBird('errors.stackEmptyCannotDuplicate', bird)
-            }
-            const x = bird.stack.pop()
-            if (x === undefined) {
-                return await board.dieBird('errors.stackEmptyCannotDuplicate', bird)
-            }
-            await sleep(board.speed)
-            bird.stack.push(x)
-            await sleep(board.speed)
-            bird.stack.push(x)
+            const value = bird.stack.at(-1)
+            if (value === undefined) return board.dieBird('errors.stackEmptyCannotDuplicate', bird)
+            await (board.transfer?.({ kind: 'DUP1', value }) ?? sleep(board.speed * 2))
+            bird.stack.push(value)
             await sleep(board.speed)
         },
         instructionClass: 'D',
@@ -357,45 +381,13 @@ export default {
     PLUS: {
         symbol: '⊕',
         description: 'instructions.PLUS',
-        async execute(bird: Bird, board: Board) {
-            if (bird.stack.length < 2) {
-                return await board.dieBird('errors.lessThanTwoNumbers', bird)
-            }
-            const x = bird.stack.pop()
-            if (x === undefined) {
-                return await board.dieBird('errors.lessThanTwoNumbers', bird)
-            }
-            await sleep(board.speed)
-            const y = bird.stack.pop()
-            if (y === undefined) {
-                return await board.dieBird('errors.lessThanTwoNumbers', bird)
-            }
-            await sleep(board.speed)
-            bird.stack.push(y + x)
-            await sleep(board.speed)
-        },
+        execute: arithmetic('PLUS'),
         instructionClass: 'B',
     },
     MINU: {
         symbol: '⊖',
         description: 'instructions.MINU',
-        async execute(bird: Bird, board: Board) {
-            if (bird.stack.length < 2) {
-                return await board.dieBird('errors.lessThanTwoNumbers', bird)
-            }
-            const x = bird.stack.pop()
-            if (x === undefined) {
-                return await board.dieBird('errors.lessThanTwoNumbers', bird)
-            }
-            await sleep(board.speed)
-            const y = bird.stack.pop()
-            if (y === undefined) {
-                return await board.dieBird('errors.lessThanTwoNumbers', bird)
-            }
-            await sleep(board.speed)
-            bird.stack.push(y - x)
-            await sleep(board.speed)
-        },
+        execute: arithmetic('MINU'),
         instructionClass: 'B',
     },
     SUMA: {
@@ -601,12 +593,14 @@ export default {
                 }
                 const popped = bird.stack.pop()
                 if (popped !== undefined) {
-                    await sleep(board.speed)
+                    await (board.transfer?.({ kind: 'deposit', value: popped }) ??
+                        sleep(board.speed))
                     boardObject.state = popped
                     await sleep(board.speed)
                 }
             } else {
-                await sleep(board.speed)
+                await (board.transfer?.({ kind: 'pickup', value: boardObject.state }) ??
+                    sleep(board.speed))
                 bird.stack.push(boardObject.state)
                 await sleep(board.speed)
                 boardObject.state = null

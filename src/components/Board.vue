@@ -121,6 +121,7 @@
             v-on="dragListeners"
             @click.capture="beforeClick"
         >
+            <TransferTrail ref="transfers" />
             <aside class="tools" v-if="!wikiMode">
                 <template v-if="store.availableInstructions.length">
                     <div class="tool-header">
@@ -408,6 +409,7 @@
                                 :class="bird.birdClasses"
                                 :style="birdStyle(bird)"
                             >
+                                <i class="stack-entry" aria-hidden="true" />
                                 <transition-group name="stackies" class="stack" tag="ul">
                                     <li
                                         v-for="(item, index) in bird.stack.slice(-3).reverse()"
@@ -582,6 +584,8 @@ import { rescueAt, type Rescue } from '../progression'
 import { guideFor } from '../lessons'
 import FlightLesson from './FlightLesson.vue'
 import FlightResult from './FlightResult.vue'
+import TransferTrail from './TransferTrail.vue'
+import type { Transfer } from '../instructions'
 import cloneDeep from 'lodash/cloneDeep'
 import { VueFinalModal } from 'vue-final-modal'
 import * as sounds from '../sounds'
@@ -926,6 +930,55 @@ const isFieldEmpty = (x: number, y: number): boolean => {
 }
 
 const boardElement = ref<HTMLElement | null>(null)
+const transfers = ref<InstanceType<typeof TransferTrail>>()
+
+function transfer(bird: Bird, event: Transfer) {
+    const layer = transfers.value
+    const board = boardElement.value
+    if (!layer || !board || stopping || disposed || activeMode.value === 'lightning') return
+    const duration = activeMode.value === 'fast' ? 100 : playing.value ? 380 : 540
+    const sprite = board.querySelector(`[data-bird="${bird.id}"]`)
+    if (!sprite) return
+    const entry = sprite.querySelector('.stack-entry')
+    const top = sprite.querySelector('.stack li')
+    switch (event.kind) {
+        case 'READ': {
+            // The input has just been consumed. Vue still shows the outgoing number.
+            const source = board.closest('.game-main')?.querySelector('.next-item')
+            return layer.fly(source ?? sprite, entry, event.value, duration)
+        }
+        case 'CALL': {
+            const receiver = birds.value.find((b) => b === event.receiver)
+            const target = board.querySelector(`[data-bird="${receiver?.id}"] .stack-entry`)
+            return layer.fly(top, target, event.value, duration)
+        }
+        case 'SWCH': {
+            const signals = allTiles.value
+                .filter((tile) => tile.name === 'DOOR')
+                .map((tile) => {
+                    const cell = address(tile.x, tile.y)
+                    const door = board.querySelector(`[data-cell="${cell}"]`)
+                    return layer.fly(sprite, door, null, duration)?.then(() => activate(cell))
+                })
+            return Promise.all(signals).then(() => {})
+        }
+        case 'deposit':
+            return layer.fly(top, sprite, event.value, duration)
+        case 'pickup':
+            return layer.fly(sprite, entry, event.value, duration)
+        case 'DUP1':
+            return layer.fly(top, entry, event.value, duration)
+        case 'PLUS':
+        case 'MINU':
+            return layer.combine(
+                sprite.querySelector('.stack'),
+                event.left,
+                event.right,
+                event.kind === 'PLUS' ? '+' : '−',
+                duration,
+            )
+    }
+}
 const brush = ref('')
 function chooseBrush(code?: string) {
     marking.value = false
@@ -1302,6 +1355,7 @@ const birdStyle = (entity: Bird | Creep) => {
             gridRow: 1,
             display: 'grid',
             '--row-above': `calc(${(entity.y ?? 1) - 1} * (100% + var(--gap)))`,
+            '--stack-index': Math.min(2, entity.stack.length),
             translate: `calc(${(entity.x ?? 1) - 1} * (100% + var(--gap))) calc(${(entity.y ?? 1) - 1} * (100% + var(--gap)))`,
         }
     }
@@ -1629,7 +1683,14 @@ const step = async () => {
         }
 
         if (!isFirstStep && instruction && instruction.execute) {
-            shouldMove = await instruction.execute(bird, context, instruction)
+            shouldMove = await instruction.execute(
+                bird,
+                {
+                    ...context,
+                    transfer: (event: Transfer) => transfer(bird, event),
+                },
+                instruction,
+            )
         }
         if (disposed || stopping || showLevelCompletedModal.value || !birds.value.length) return
         if (!birds.value.includes(bird)) continue
@@ -1705,6 +1766,7 @@ const resetButton = async () => {
     shouldStopPlaying.value = true
     activeMode.value = null
     stopping = true
+    transfers.value?.clear()
     pendingSteps.value = 0
     while (stepping.value) await sleep(10)
     reset()
@@ -2805,6 +2867,13 @@ onBeforeUnmount(() => {
 .thebird .stack:empty {
     display: none;
 }
+/* The next slot in the three visible rows above the bird. */
+.stack-entry {
+    position: absolute;
+    width: 100%;
+    height: 18px;
+    bottom: calc(100% + 5px + 18px * var(--stack-index));
+}
 /* Stack visualization on bird */
 .stack {
     position: absolute;
@@ -2855,7 +2924,7 @@ onBeforeUnmount(() => {
 
 .stackies-enter-from {
     opacity: 0;
-    transform: translateY(15px) scale(0.85);
+    transform: scale(0.85);
 }
 
 .stackies-leave-to {

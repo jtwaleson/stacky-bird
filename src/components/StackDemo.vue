@@ -1,6 +1,7 @@
 <template>
     <div class="demo">
-        <div class="example-board" aria-live="polite">
+        <div ref="example" class="example-board" aria-live="polite">
+            <TransferTrail ref="transfers" />
             <div class="row">
                 {{ $t('board.input') }}
                 <span
@@ -20,6 +21,7 @@
                         </span>
                     </TransitionGroup>
                 </div>
+                <i class="entry" :style="{ bottom: 34 * stack.length + 'px' }" />
                 <img :src="current.src" alt="" />
             </div>
             <div class="row" :class="{ match: done }">
@@ -34,11 +36,12 @@
                 v-if="step"
                 :title="$t('board.rewind')"
                 :aria-label="$t('board.rewind')"
+                :disabled="moving"
                 @click="step--"
             >
                 <i class="bi-skip-start-fill" />
             </button>
-            <button class="action" @click="done ? emit('close') : step++">
+            <button class="action" :disabled="moving" @click="advance">
                 {{
                     done
                         ? $t('board.gotIt')
@@ -55,12 +58,41 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { usePlumage } from '../plumage'
+import TransferTrail from './TransferTrail.vue'
 
 const props = defineProps<{ demo: 'read' | 'pair' | 'add'; intro: string }>()
 const emit = defineEmits(['close'])
 const { current } = usePlumage()
 // Small examples from the puzzles. All state stays local to this lesson.
 const step = ref(0)
+const moving = ref(false)
+const example = ref<HTMLElement>()
+const transfers = ref<InstanceType<typeof TransferTrail>>()
+
+async function advance() {
+    if (done.value) return emit('close')
+    if (moving.value || !example.value) return
+    moving.value = true
+    const value = input.value[step.value]
+    if (value !== undefined) {
+        await transfers.value?.fly(
+            example.value.querySelector('.next'),
+            example.value.querySelector('.entry'),
+            value,
+            550,
+        )
+    } else {
+        await transfers.value?.combine(
+            example.value.querySelector('.pile'),
+            stack.value[1]!,
+            stack.value[0]!,
+            '+',
+            550,
+        )
+    }
+    step.value++
+    moving.value = false
+}
 const input = computed(() => ({ read: [10], pair: [9, 1], add: [3, 1] })[props.demo])
 const expected = computed(() => (props.demo === 'add' ? [4] : input.value.slice().reverse()))
 const stack = computed(() =>
@@ -79,6 +111,7 @@ const caption = computed(() => {
 </script>
 <style scoped>
 .example-board {
+    position: relative;
     border-radius: 20px;
     background: #eaf5ff;
     margin-top: 12px;
@@ -114,6 +147,12 @@ span {
 }
 .cargo {
     padding: 5px 0;
+}
+.entry {
+    display: block;
+    position: relative;
+    height: 0;
+    translate: 0 -15px;
 }
 .pile {
     min-height: 64px;
