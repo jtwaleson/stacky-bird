@@ -2925,6 +2925,7 @@ onBeforeUnmount(() => {
 .levelfinishpopup {
     display: flex;
     flex-direction: column;
+    min-height: 0;
     background: #fff;
     width: 500px;
     max-width: 90vw;
@@ -2948,6 +2949,7 @@ onBeforeUnmount(() => {
 }
 
 .modal-body {
+    overflow-y: auto;
     padding: 20px;
 }
 
@@ -3038,7 +3040,7 @@ onBeforeUnmount(() => {
 }
 
 .stat-bar-container {
-    width: 60px;
+    width: min(60px, 100%);
     height: 80px;
     background: var(--tile-bg);
     border-radius: 6px;
@@ -3047,6 +3049,24 @@ onBeforeUnmount(() => {
     justify-content: flex-end;
     overflow: hidden;
     position: relative;
+}
+
+@media (max-width: 520px) {
+    .stat-header-row,
+    .stat-row,
+    .stat-bars {
+        gap: 6px;
+    }
+
+    .stat-label {
+        min-width: 0;
+        flex: 0 0 32%;
+    }
+
+    .bar-wrapper {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
 }
 
 .stat-bar {

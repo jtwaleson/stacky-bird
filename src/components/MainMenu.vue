@@ -355,12 +355,14 @@ const factoryReset = () => {
 }
 
 /* Demo modal (mobile-first) */
-:deep(.demo-modal-content) {
+:global(.demo-modal-content) {
     width: 100%;
     max-width: 60rem;
 }
 
 .demo-modal {
+    display: flex;
+    flex-direction: column;
     width: 100%;
     background: white;
     border-radius: var(--radius-md);
@@ -393,11 +395,16 @@ const factoryReset = () => {
 }
 
 .demo-modal__body {
+    display: flex;
+    flex-direction: column;
     padding: 12px;
+    min-height: 0;
 }
 
 .demo-modal__video {
     width: 100%;
+    min-height: 0;
+    object-fit: contain;
     border-radius: var(--radius-md);
     background: #000;
 }
@@ -407,7 +414,7 @@ const factoryReset = () => {
         width: 100%;
     }
 
-    :deep(.demo-modal-content) {
+    :global(.demo-modal-content) {
         max-width: 100%;
         margin: 0;
         max-height: 100%;
